@@ -47,14 +47,13 @@ Every route is server-rendered and hydrated on the client with event replay.
 
 `vite-plugin-ngp` compiles Angular with **ngp**, Angular's Rust-and-TypeScript
 preprocessor, and the plugin carries its own build of it made from a specific
-Angular commit. ngp uses private APIs of the compiler it was built against, so
-every `@angular/*` package is pinned to exactly `22.3.0-next.2`. Bumping Angular
-on its own will break the build; it moves when the plugin moves.
+Angular commit. ngp uses internals of `@angular/compiler` that change between
+minors, so the plugin accepts Angular `>=22.3.0-rc.0 <22.4.0` and every
+`@angular/*` package is held to `~22.3.x`. Moving to the next Angular minor
+waits on a plugin release that supports it.
 
-npm's semver rules never match a prerelease against a plain range, so the Angular
-libraries' peer ranges (`>=22.0.0`, `>17.1.0`) fail to resolve against a `-next`
-version even though nothing is actually incompatible. [`.npmrc`](.npmrc) sets
-`legacy-peer-deps=true` for that reason alone.
+TypeScript is held to `~6.0` for the same reason: Angular 22.3's compiler only
+accepts `>=6.0 <6.1`.
 
 ## Getting started
 
@@ -163,7 +162,7 @@ Template and TypeScript type-checking runs as part of both the dev server and
 
 ```
 index.html                         # Vite's entry: loads /src/main.ts
-vite.config.ts                     # ngp + Cloudflare plugins, budgets, linker
+vite.config.ts                     # ngp + Cloudflare plugins, budgets
 public/                            # Served as-is (favicon, assets/)
 src/
 ├── worker.ts                      # Worker entry: ASSETS lookup + render()
@@ -193,11 +192,6 @@ stopped being true. Each is documented in the file it affects:
   [`src/main.server.ts`](src/main.server.ts), and the server around it is
   [`src/worker.ts`](src/worker.ts), written by hand. One consequence: router
   `redirectTo` routes used to come back as HTTP 302s and now render in place.
-- **Angular's linker in the Worker environment** — Angular libraries ship
-  partially compiled and must pass through the linker. ngp links them for the
-  browser, but not in the Cloudflare plugin's Worker environment, where an
-  unlinked `@angular/common` asks for the JIT compiler and the server never
-  boots. [`vite.config.ts`](vite.config.ts) runs the linker there.
 - **SVG icons without a filesystem or `window`** — `ngx-fast-svg`'s default load
   strategy reads `window` in its constructor and fetches icons over HTTP; the
   Node variant reads them from disk. Neither exists here, so icons are inlined
