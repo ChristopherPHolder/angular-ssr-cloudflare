@@ -1,10 +1,9 @@
-import { Component, ViewEncapsulation } from '@angular/core';
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'ui-hamburger-button',
   templateUrl: './hamburger-button.component.html',
-  styleUrls: ['./hamburger-button.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: './hamburger-button.component.scss',
   host: {
     class: 'hamburger-button',
   },

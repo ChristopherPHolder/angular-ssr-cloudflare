@@ -1,5 +1,5 @@
 <ui-grid-list class="movies-list--grid">
-  @for (movie of posters(); track trackByPosterId($index, movie)) {
+  @for (movie of posters(); track movie.id) {
     <button
       class="ui-grid-list-item"
       [class.selected]="movie.selected"

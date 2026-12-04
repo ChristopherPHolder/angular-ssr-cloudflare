@@ -1,5 +1,5 @@
 import { Location, NgOptimizedImage } from '@angular/common';
-import { Component, inject, ViewEncapsulation } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PersonDetailAdapter } from './person-detail-page.adapter';
 import { SORT_VALUES } from '../../data-access/api/sort/sort.data';
@@ -13,8 +13,7 @@ import { Movie } from '../../state/movie.state';
   imports: [NgOptimizedImage, DetailGridComponent, MovieListComponent, FastSvgComponent],
   selector: 'ct-person',
   templateUrl: './person-detail-page.component.html',
-  styleUrls: ['./person-detail-page.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: './person-detail-page.component.scss',
 })
 export default class PersonDetailPageComponent {
   private readonly adapter = inject(PersonDetailAdapter);
