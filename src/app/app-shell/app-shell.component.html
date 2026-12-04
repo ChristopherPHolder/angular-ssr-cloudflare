@@ -23,7 +23,7 @@
       routerLinkActive="active"
     >
       <div class="navigation--menu-item">
-        <fast-svg class="navigation--menu-item-icon" name="top_rated"></fast-svg>
+        <fast-svg class="navigation--menu-item-icon" name="top_rated" />
         Top Rated
       </div>
     </a>
@@ -34,12 +34,12 @@
       routerLinkActive="active"
     >
       <div class="navigation--menu-item">
-        <fast-svg class="navigation--menu-item-icon" name="upcoming"></fast-svg>
+        <fast-svg class="navigation--menu-item-icon" name="upcoming" />
         Upcoming
       </div>
     </a>
     <h3 class="navigation--headline">Genres</h3>
-    @for (genre of genres(); track trackByGenre($index, genre)) {
+    @for (genre of genres(); track genre.id) {
       <a
         [attr.data-uf]="'menu-gen-' + genre.id"
         class="navigation--link"
@@ -47,7 +47,7 @@
         routerLinkActive="active"
       >
         <div class="navigation--menu-item">
-          <fast-svg class="navigation--menu-item-icon" name="genre"></fast-svg>
+          <fast-svg class="navigation--menu-item-icon" name="genre" />
           {{ genre.name }}
         </div>
       </a>
@@ -60,7 +60,7 @@
       target="_blank"
       rel="noreferrer noopener"
     >
-      <fast-svg name="tmdb-logo" width="75" height="30"></fast-svg>
+      <fast-svg name="tmdb-logo" width="75" height="30" />
     </a>
   </div>
 </ui-side-drawer>
@@ -70,27 +70,26 @@
       data-uf="menu-btn"
       class="ui-toolbar--action"
       (click)="sideDrawerOpen.set(!sideDrawerOpen())"
-    >
-    </ui-hamburger-button>
+    />
     <div class="ui-toolbar--widget-container">
-      <ui-search-bar [query]="search()" (searchSubmit)="searchMovie($event)"></ui-search-bar>
-      <ui-dark-mode-toggle></ui-dark-mode-toggle>
+      <ui-search-bar [query]="search()" (searchSubmit)="searchMovie($event)" />
+      <ui-dark-mode-toggle />
       <div class="account-menu-dropdown">
         <button
           data-uf="profile-menu-button"
           type="button"
           aria-label="Toggle profile menu"
           name="profile"
+          #profileButton
           class="profile-button"
-          (mouseenter)="ui.loadAccountMenu()"
         >
           <div class="focus-overlay"></div>
           <fast-svg name="account" />
         </button>
         <div class="profile-menu-content" data-uf="profile-menu-content">
-          @if (accountMenuComponent(); as accountMenuComponent) {
-            <ng-container [lazy]="accountMenuComponent"></ng-container>
-          } @else {
+          @defer (on hover(profileButton); on interaction(profileButton)) {
+            <ct-account-menu />
+          } @placeholder {
             Loading...
           }
         </div>
