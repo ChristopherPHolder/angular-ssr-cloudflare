@@ -34,7 +34,7 @@ export default function render({
     {
       document,
       url,
-      allowedHosts: ['localhost', 'angular-ssr-cloudflare.toholderandrews-4c2.workers.dev'],
+      allowedHosts: ['localhost', 'angular-ssr-cloudflare.chris-holder.workers.dev'],
       platformProviders: [
         { provide: TMDB_READ_ACCESS_TOKEN, useValue: tmdbReadAccessToken },
         { provide: SERVER_VISITOR_REGION, useValue: region },

@@ -3,7 +3,7 @@
 A real Angular application — a TMDB-backed movie browser — server-side rendered
 on the Cloudflare Workers runtime, with no Node.js compatibility layer.
 
-**🌐 Live: <https://angular-ssr-cloudflare.toholderandrews-4c2.workers.dev>**
+**🌐 Live: <https://angular-ssr-cloudflare.chris-holder.workers.dev>**
 
 Most Angular SSR guides target a Node server. This repo takes the other path:
 Angular compiled by Vite and rendered inside `workerd`, with static assets served

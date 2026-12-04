@@ -51,7 +51,7 @@
      * The origin scheduled renders run against, as they have no incoming
      * request. Its host must be in `allowedHosts` in `src/main.server.ts`.
      */
-    "PUBLIC_ORIGIN": "https://angular-ssr-cloudflare.toholderandrews-4c2.workers.dev",
+    "PUBLIC_ORIGIN": "https://angular-ssr-cloudflare.chris-holder.workers.dev",
   },
   "observability": {
     "enabled": true,
