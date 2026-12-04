@@ -1,17 +1,16 @@
-import { Component, Input, ViewEncapsulation, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 const range = 10;
 const numStars = 5;
-const starsArray: number[] = Array.from({ length: numStars }, () => 1);
 
 @Component({
   selector: 'ui-star-rating',
   template: `
     <span class="tooltip">
-      {{ tooltipText }}
+      {{ tooltipText() }}
     </span>
     <div class="stars">
-      @for (fill of stars; track $index) {
+      @for (fill of stars(); track $index) {
         <span
           class="star"
           [class]="{
@@ -23,41 +22,28 @@ const starsArray: number[] = Array.from({ length: numStars }, () => 1);
       }
     </div>
     @if (showRating()) {
-      <div class="rating-value">{{ rating }}</div>
+      <div class="rating-value">{{ displayedRating() }}</div>
     }
   `,
   styleUrls: ['star-rating.component.scss', '../../component/tooltip/_tooltip.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
 })
 export class StarRatingComponent {
-  range = range;
-  numStars = numStars;
-  stars: number[] = starsArray;
+  readonly rating = input.required<number>();
   readonly showRating = input(false);
-  tooltipText = `0 average rating`;
 
-  private _rating = 5;
-  @Input({ required: true })
-  set rating(rating: number) {
-    this._rating = rating || 0;
+  protected readonly displayedRating = computed(() => this.rating() || 0);
 
-    this.setToolTopText(this.rating);
+  protected readonly tooltipText = computed(() => `${this.displayedRating()} average rating`);
 
-    const scaledRating = this._rating / (this.range / this.numStars);
+  protected readonly stars = computed(() => {
+    const scaledRating = this.displayedRating() / (range / numStars);
     const full = Math.floor(scaledRating);
     const half = scaledRating % 1 > 0.5 ? 1 : 0;
-    const empty = this.numStars - full - half;
-    this.stars = [
+    const empty = numStars - full - half;
+    return [
       ...Array.from({ length: full }, () => 1),
       ...Array.from({ length: half }, () => 0),
       ...Array.from({ length: empty }, () => -1),
     ];
-  }
-  get rating(): number {
-    return this._rating;
-  }
-
-  private setToolTopText(rating: number) {
-    this.tooltipText = `${rating} average rating`;
-  }
+  });
 }

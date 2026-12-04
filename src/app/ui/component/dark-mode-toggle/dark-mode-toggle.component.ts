@@ -1,7 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, inject, ViewEncapsulation } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { RxState } from '@rx-angular/state';
+import { Component, effect, inject, signal } from '@angular/core';
 
 @Component({
   selector: 'ui-dark-mode-toggle',
@@ -27,22 +25,17 @@ import { RxState } from '@rx-angular/state';
       </button>
     </div>
   `,
-  styleUrls: ['dark-mode-toggle.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: 'dark-mode-toggle.component.scss',
 })
-export class DarkModeToggleComponent extends RxState<{
-  isLightTheme: boolean;
-}> {
-  isLightTheme$ = this.select('isLightTheme');
-  readonly isLightTheme = toSignal(this.isLightTheme$, { initialValue: true });
+export class DarkModeToggleComponent {
   private readonly document = inject(DOCUMENT);
+  readonly isLightTheme = signal(true);
+
   constructor() {
-    super();
-    this.set({ isLightTheme: true });
-    this.hold(this.isLightTheme$, this.toggleTheme);
+    effect(() => this.toggleTheme(this.isLightTheme()));
   }
 
-  toggleTheme = (isLightTheme: boolean): void => {
+  private toggleTheme(isLightTheme: boolean): void {
     if (isLightTheme) {
       this.document.body.classList.remove('dark');
       this.document.body.classList.add('light');
@@ -50,9 +43,9 @@ export class DarkModeToggleComponent extends RxState<{
       this.document.body.classList.add('dark');
       this.document.body.classList.remove('light');
     }
-  };
+  }
 
   setChecked(isLightTheme: boolean): void {
-    this.set({ isLightTheme });
+    this.isLightTheme.set(isLightTheme);
   }
 }
