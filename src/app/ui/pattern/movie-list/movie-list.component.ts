@@ -1,10 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { RxState } from '@rx-angular/state';
-import { Component, inject, Input, output, ViewEncapsulation } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map, Observable } from 'rxjs';
-import { coerceObservable } from '../../../shared/cdk/coerceObservable';
-import { RxInputType } from '../../../shared/cdk/input-type.typing';
+import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { ElementVisibilityDirective } from '../../../shared/cdk/element-visibility/element-visibility.directive';
@@ -30,7 +25,7 @@ import { Movie } from '../../../state/movie.state';
             Use \`@for\` to keep rendering non-blocking instead of relying on \`ngFor\` or \`rxFor\`.
             Angular's new render loops work with signals as long as the input stays pure.
         -->
-        @for (movie of movieItems(); track movie.id; let idx = $index) {
+        @for (movie of movies(); track movie.id; let idx = $index) {
           <a
             class="ui-grid-list-item"
             [routerLink]="['/detail/movie', movie.id]"
@@ -56,7 +51,7 @@ import { Movie } from '../../../state/movie.state';
               <h3 class="movies-list--details-title">
                 {{ movie.title }}
               </h3>
-              <ui-star-rating [rating]="movie.vote_average"></ui-star-rating>
+              <ui-star-rating [rating]="movie.vote_average" />
             </div>
           </a>
         }
@@ -66,49 +61,22 @@ import { Movie } from '../../../state/movie.state';
     } @else {
       <div style="display: flex; align-items: center;">
         <span style="font-size: 1.5rem">No results</span>
-        <fast-svg name="sad"></fast-svg>
+        <fast-svg name="sad" />
       </div>
     }
   `,
-  styleUrls: ['./movie-list.component.scss'],
-  providers: [RxState],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: './movie-list.component.scss',
 })
 export class MovieListComponent {
-  private readonly state = inject<RxState<{ movies?: Movie[]; numPriority: number }>>(RxState);
+  readonly movies = input.required<Movie[]>();
+  readonly withImgPriority = input(2);
 
-  numPriority() {
-    return this.state.get('numPriority');
-  }
-
-  @Input()
-  set withImgPriority(p: number) {
-    if (p) {
-      this.state.set({ numPriority: p });
-    } else {
-      this.state.set({ numPriority: 0 });
-    }
-  }
-
-  readonly movies$ = this.state.select('movies') as Observable<Movie[]>;
-  readonly movieItems = toSignal(this.movies$, { initialValue: [] as Movie[] });
+  protected readonly numPriority = computed(() => this.withImgPriority() || 0);
 
   // if no movies are given we don't need to render nor listen for the infinite scroll trigger
-  readonly moviesListVisible = toSignal(
-    this.state.select(map((state) => !!state.movies && state.movies.length > 0)),
-    { initialValue: false },
-  );
-
-  @Input({ required: true })
-  set movies(movies$: RxInputType<Movie[]>) {
-    this.state.connect('movies', coerceObservable(movies$));
-  }
+  protected readonly moviesListVisible = computed(() => this.movies().length > 0);
 
   readonly paginate = output<void>();
-
-  constructor() {
-    this.state.set({ numPriority: 2 });
-  }
 
   // emit paginate event only if the trigger element became visible
   protected onVisible(visible: boolean) {

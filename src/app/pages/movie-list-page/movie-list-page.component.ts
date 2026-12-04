@@ -1,5 +1,5 @@
 import { selectSlice } from '@rx-angular/state/selections';
-import { Component, inject, ViewEncapsulation } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, Observable } from 'rxjs';
 import { MovieListPageAdapter, MovieListPageModel } from './movie-list-page.adapter';
@@ -11,13 +11,14 @@ type Heading = { main: string; sub: string };
   imports: [MovieListComponent],
   selector: 'ct-movies-list',
   templateUrl: './movie-list-page.component.html',
-  styleUrls: ['./movie-list-page.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: './movie-list-page.component.scss',
 })
 export default class MovieListPageComponent {
   private readonly adapter = inject(MovieListPageAdapter);
 
-  readonly movies$ = this.adapter.movies$;
+  readonly movies = toSignal(this.adapter.movies$.pipe(map((movies) => movies ?? [])), {
+    initialValue: [],
+  });
   readonly loading$ = this.adapter.select('loading');
   readonly headings$: Observable<Heading> = this.adapter.select(
     selectSlice(['identifier', 'type', 'genres']),
