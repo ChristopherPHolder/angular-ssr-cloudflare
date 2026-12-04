@@ -67,18 +67,31 @@ import { Movie } from '../../../state/movie.state';
   `,
   styleUrl: './movie-list.component.scss',
 })
+/**
+ * A grid of movie posters with infinite scrolling.
+ *
+ * When the last row scrolls into view, `paginate` fires and the parent is
+ * expected to append the next page to `movies`.
+ */
 export class MovieListComponent {
+  /** The movies to show. An empty list renders the "No results" state. */
   readonly movies = input.required<Movie[]>();
+
+  /**
+   * How many posters, from the top, load with `priority` (eager, high fetch
+   * priority). Above-the-fold lists keep the default so the first posters
+   * count towards LCP; lists further down the page pass `0`.
+   */
   readonly withImgPriority = input(2);
+
+  /** Fires when the end of the list becomes visible. */
+  readonly paginate = output<void>();
 
   protected readonly numPriority = computed(() => this.withImgPriority() || 0);
 
-  // if no movies are given we don't need to render nor listen for the infinite scroll trigger
+  /** With no movies there is nothing to render and no scroll trigger to observe. */
   protected readonly moviesListVisible = computed(() => this.movies().length > 0);
 
-  readonly paginate = output<void>();
-
-  // emit paginate event only if the trigger element became visible
   protected onVisible(visible: boolean) {
     if (visible) {
       this.paginate.emit();

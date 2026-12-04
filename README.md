@@ -38,7 +38,7 @@ Every route is server-rendered and hydrated on the client with event replay.
 | Build     | Vite 8 + [`@push-based/vite-plugin-ngp`](https://push-based.github.io/vite-plugin-ngp/)                    |
 | SSR       | `@angular/platform-server`, rendered in `workerd`                                                          |
 | Host      | Cloudflare Workers via [`@cloudflare/vite-plugin`](https://developers.cloudflare.com/workers/vite-plugin/) |
-| State     | [`@rx-angular/state`](https://www.rx-angular.io/)                                                          |
+| State     | Signals in components; [`@rx-angular/state`](https://www.rx-angular.io/) for domain state and adapters     |
 | Icons     | [`@push-based/ngx-fast-svg`](https://github.com/push-based/ngx-fast-svg)                                   |
 | Data      | TMDB REST API (v3 + v4)                                                                                    |
 | Tooling   | [Vite+](https://viteplus.dev/) (Vite, Oxlint, Oxfmt), Wrangler                                             |
@@ -54,6 +54,13 @@ waits on a plugin release that supports it.
 
 TypeScript is held to `~6.0` for the same reason: Angular 22.3's compiler only
 accepts `>=6.0 <6.1`.
+
+### Known `npm audit` findings
+
+`npm audit` reports `minimatch` ReDoS advisories. They come from `ng-morph`,
+which `@rx-angular/cdk` and `@rx-angular/state` depend on for their schematics.
+It only runs at build time and never reaches the browser or Worker bundles;
+the fix needs an `ng-morph` release from upstream.
 
 ## Getting started
 
@@ -172,6 +179,18 @@ With the global `vp` CLI the same commands are `vp dev`, `vp build`,
 `vp check` type-checks TypeScript only. Angular template type-checking runs as
 part of both the dev server and `npm run build`, which fails on any error.
 
+### How strict the checks are
+
+- **TypeScript** runs in `strict` mode ([`tsconfig.json`](tsconfig.json)).
+- **Templates** are checked with `strictTemplates` and `typeCheckHostBindings`.
+  The build's template check is strict either way; having them in
+  `angularCompilerOptions` makes the Angular Language Service in your editor
+  report the same errors the build does.
+- **Deprecated APIs fail the lint.** `typescript/no-deprecated` is an error in
+  [`vite.config.ts`](vite.config.ts), so anything Angular, RxJS or another
+  dependency marks `@deprecated` has to be replaced before `npm run check`
+  passes. Upgrades that deprecate something surface here first.
+
 A pre-commit hook (`.vite-hooks/pre-commit`, installed by `npm install`) runs
 `vp check --fix` on staged files through `vp staged`.
 
@@ -236,4 +255,19 @@ it.
 ## Conventions
 
 Coding standards for this repo — Angular v22+ idioms, signal-first state,
-accessibility minimums — live in [`AGENTS.md`](AGENTS.md).
+accessibility minimums — live in [`AGENTS.md`](AGENTS.md). In short:
+
+- **Signals at the component boundary.** Inputs are `input()` / `model()`,
+  outputs are `output()`, and anything derived is `computed()`. Components take
+  plain values, not observables: a parent holding an observable converts it
+  with `toSignal` before binding it.
+- **rx-angular below it.** Domain state (`src/app/state/`), page adapters and
+  the router state are `RxState`-based and stay that way; components read them
+  through `toSignal`.
+- **`@defer` for UI that loads on demand.** The account menu in the app shell is
+  the example: it loads when the profile button is hovered, focused or
+  clicked, from its own chunk, with no custom lazy-loading code.
+- **Native `@for` tracking** — `track item.id`, never a `trackBy` helper.
+- **No restated defaults** — no `standalone: true`, explicit `OnPush` or
+  `ViewEncapsulation.Emulated`; `styleUrl` for a single stylesheet;
+  self-closing tags for empty components.

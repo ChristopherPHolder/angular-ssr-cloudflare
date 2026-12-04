@@ -12,6 +12,9 @@ import { SearchBarComponent } from '../ui/component/search-bar/search-bar.compon
 import { DarkModeToggleComponent } from '../ui/component/dark-mode-toggle/dark-mode-toggle.component';
 import { FastSvgComponent } from '@push-based/ngx-fast-svg';
 import { toSignal } from '@angular/core/rxjs-interop';
+// Only used inside the shell's `@defer` block, which keeps it (and the auth
+// code it pulls in) in its own lazy chunk. Referencing it anywhere outside that
+// block would pull it back into the main bundle.
 import AccountMenuComponent from './account-menu/account-menu.component';
 
 @Component({

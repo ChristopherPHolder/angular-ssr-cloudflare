@@ -87,6 +87,12 @@
           <fast-svg name="account" />
         </button>
         <div class="profile-menu-content" data-uf="profile-menu-content">
+          <!--
+            The account menu is only needed once someone reaches for it, so it
+            loads on demand. Angular's hover trigger also listens for focusin,
+            so keyboard users who tab to the button load it too; interaction
+            covers click and keydown. The server renders the placeholder.
+          -->
           @defer (on hover(profileButton); on interaction(profileButton)) {
             <ct-account-menu />
           } @placeholder {
