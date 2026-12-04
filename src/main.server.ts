@@ -22,6 +22,11 @@ export interface RenderOptions {
  * `allowedHosts` has to list every hostname the Worker answers for — Angular's
  * SSR host guard rejects any request whose `host` header isn't listed with
  * NG05706.
+ *
+ * The `*.` entry covers Previews, which are served from
+ * `<preview>-angular-ssr-cloudflare.chris-holder.workers.dev`. Angular
+ * matches it as a suffix including the leading dot, so it is scoped to this
+ * account's subdomain and does not open up `workers.dev` at large.
  */
 export default function render({
   url,
@@ -34,7 +39,11 @@ export default function render({
     {
       document,
       url,
-      allowedHosts: ['localhost', 'angular-ssr-cloudflare.chris-holder.workers.dev'],
+      allowedHosts: [
+        'localhost',
+        'angular-ssr-cloudflare.chris-holder.workers.dev',
+        '*.chris-holder.workers.dev',
+      ],
       platformProviders: [
         { provide: TMDB_READ_ACCESS_TOKEN, useValue: tmdbReadAccessToken },
         { provide: SERVER_VISITOR_REGION, useValue: region },

@@ -94,7 +94,15 @@ fill in your v4 read access token from
 cp .dev.vars.example .dev.vars
 ```
 
-For deploys, store it once with `npx wrangler secret put TMDB_READ_ACCESS_TOKEN`.
+For deploys, store it once for production and once for Previews, which don't
+inherit production's secrets:
+
+```bash
+npx wrangler secret put TMDB_READ_ACCESS_TOKEN
+npx wrangler preview base-config secret put TMDB_READ_ACCESS_TOKEN
+```
+
+Wrangler refuses to deploy either one while the secret is missing.
 
 Account features (creating and editing lists) need a TMDB v4 read access token
 with write scope.
@@ -139,6 +147,47 @@ in [`vite.config.ts`](vite.config.ts) is where to consolidate them.
 
 ## Deploying
 
+Merging to `main` deploys to production. Any branch can also get a Preview of
+its own, which is deleted 24 hours after its last deploy.
+
+| Trigger                 | Workflow                                                       | Result                                               |
+| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| Push to `main`          | [`deploy.yml`](.github/workflows/deploy.yml)                   | `wrangler deploy` to production                      |
+| Run by hand on a branch | [`preview.yml`](.github/workflows/preview.yml)                 | `wrangler preview`, URL in the run summary           |
+| Hourly                  | [`preview-cleanup.yml`](.github/workflows/preview-cleanup.yml) | Previews last deployed over 24 hours ago are deleted |
+
+To get a Preview, open **Actions → Preview → Run workflow** and pick the
+branch, or:
+
+```bash
+gh workflow run preview.yml --ref <branch>
+```
+
+The Preview is named after the branch (`feat/Contact_Sheet` becomes
+`feat-contact-sheet`) and served from
+`https://<name>-angular-ssr-cloudflare.chris-holder.workers.dev`. Running it again
+on the same branch updates that Preview and restarts its 24 hours.
+
+These are Cloudflare [Previews](https://developers.cloudflare.com/workers/previews/),
+not Version URLs, which run against production's resources. Previews inherit no
+bindings, so the `previews` block in [`wrangler.jsonc`](wrangler.jsonc) repeats
+them, with `PAGE_CACHE` on a KV namespace of its own. Both deploy workflows curl
+the deployed URL afterwards, so an SSR failure behind a green build still fails
+the run.
+
+### Repository secrets
+
+```bash
+gh secret set CLOUDFLARE_API_TOKEN   # "Edit Cloudflare Workers" template
+gh secret set CLOUDFLARE_ACCOUNT_ID
+```
+
+The token has to come from the account that owns the Worker. The template
+includes Workers KV Storage: Edit, which the first deploy needs to provision
+`PAGE_CACHE`.
+
+### Deploying by hand
+
 ```bash
 npx wrangler login
 npm run deploy
@@ -160,7 +209,8 @@ Two settings in `wrangler.jsonc` matter:
 > **Deploying under your own hostname?** Angular's SSR host guard rejects any
 > request whose `Host` header isn't allow-listed. Add the new hostname to
 > `allowedHosts` in [`src/main.server.ts`](src/main.server.ts) or every request
-> will fail with `NG05706`.
+> will fail with `NG05706`. Preview hostnames are already covered by the
+> `*.chris-holder.workers.dev` entry.
 
 ## Scripts
 

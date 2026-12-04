@@ -53,6 +53,28 @@
      */
     "PUBLIC_ORIGIN": "https://angular-ssr-cloudflare.chris-holder.workers.dev",
   },
+  /**
+   * Settings for `wrangler preview`, which `.github/workflows/preview.yml`
+   * runs. Previews inherit no bindings from the top level, so the ones the
+   * Worker reads on a request are repeated here. `PAGE_CACHE` points at a
+   * namespace of its own so a Preview never reads or writes production's
+   * cache; every Preview shares it, which is safe because keys are scoped to
+   * the version id.
+   *
+   * `TMDB_READ_ACCESS_TOKEN` comes from the Previews base config, set once with
+   * `wrangler preview base-config secret put`. `PUBLIC_ORIGIN` is left out: it
+   * is only read by the cron, and Previews don't run crons.
+   * https://developers.cloudflare.com/workers/previews/configuration/
+   */
+  "previews": {
+    "kv_namespaces": [{ "binding": "PAGE_CACHE", "id": "5c857563bec44647acdcaa6ac0e79b24" }],
+    "version_metadata": {
+      "binding": "CF_VERSION_METADATA",
+    },
+    "secrets": {
+      "required": ["TMDB_READ_ACCESS_TOKEN"],
+    },
+  },
   "observability": {
     "enabled": true,
   },
