@@ -64,6 +64,6 @@ export class AuthEffects {
     }
     window.localStorage.clear();
     this.accountState.set({ accountId: null });
-    this.accessTokenFacade.resetToReadAccessToken();
+    this.accessTokenFacade.clearUserAccessToken();
   };
 }

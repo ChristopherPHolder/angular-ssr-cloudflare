@@ -4,13 +4,13 @@ import {
   withInterceptors,
   withRequestsMadeViaParent,
 } from '@angular/common/http';
-import { tmdbReadAccessInterceptor } from '../../auth/tmdb-http-interceptor.feature';
+import { tmdbUserAccessInterceptor } from '../../auth/tmdb-http-interceptor.feature';
 
 const ROUTES: Routes = [
   {
     path: '',
     providers: [
-      provideHttpClient(withRequestsMadeViaParent(), withInterceptors([tmdbReadAccessInterceptor])),
+      provideHttpClient(withRequestsMadeViaParent(), withInterceptors([tmdbUserAccessInterceptor])),
     ],
     children: [
       {

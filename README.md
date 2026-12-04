@@ -77,14 +77,17 @@ and inline-style edits update in place; other edits reload the page.
 
 ### TMDB credentials
 
-The app ships with a public read-only TMDB key in
-[`src/environments/environment.ts`](src/environments/environment.ts), so it runs
-out of the box. To use your own, copy the example and fill in your keys from
+The app's TMDB read access token is a Worker secret, `TMDB_READ_ACCESS_TOKEN`,
+and never reaches the browser: the browser calls TMDB through the Worker at
+`/api/tmdb`, and server-side rendering calls TMDB directly. Copy the example and
+fill in your v4 read access token from
 [TMDB → Settings → API](https://www.themoviedb.org/settings/api):
 
 ```bash
-cp src/environments/environment.local.example.ts src/environments/environment.ts
+cp .dev.vars.example .dev.vars
 ```
+
+For deploys, store it once with `npx wrangler secret put TMDB_READ_ACCESS_TOKEN`.
 
 Account features (creating and editing lists) need a TMDB v4 read access token
 with write scope.

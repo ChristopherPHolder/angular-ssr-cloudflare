@@ -1,18 +1,14 @@
-import { HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AccessTokenFacade } from './access-token-facade.service';
 
-export const tmdbReadAccessInterceptor: HttpInterceptorFn = (
-  req: HttpRequest<unknown>,
-  next: HttpHandlerFn,
-) => {
-  const accessTokenFacade = inject(AccessTokenFacade);
+/** Signs requests with the signed-in user's token, when there is one. */
+export const tmdbUserAccessInterceptor: HttpInterceptorFn = (req, next) => {
+  const { accessToken } = inject(AccessTokenFacade);
 
-  return next(
-    req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${accessTokenFacade.accessToken}`,
-      },
-    }),
-  );
+  if (!accessToken) {
+    return next(req);
+  }
+
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } }));
 };
