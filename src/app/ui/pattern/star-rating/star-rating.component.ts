@@ -2,7 +2,7 @@ import { Component, Input, ViewEncapsulation, input } from '@angular/core';
 
 const range = 10;
 const numStars = 5;
-const starsArray: number[] = new Array(numStars).fill(1);
+const starsArray: number[] = Array.from({ length: numStars }, () => 1);
 
 @Component({
   selector: 'ui-star-rating',
@@ -47,10 +47,11 @@ export class StarRatingComponent {
     const full = Math.floor(scaledRating);
     const half = scaledRating % 1 > 0.5 ? 1 : 0;
     const empty = this.numStars - full - half;
-    this.stars = new Array(full)
-      .fill(1)
-      .concat(new Array(half).fill(0))
-      .concat(new Array(empty).fill(-1));
+    this.stars = [
+      ...Array.from({ length: full }, () => 1),
+      ...Array.from({ length: half }, () => 0),
+      ...Array.from({ length: empty }, () => -1),
+    ];
   }
   get rating(): number {
     return this._rating;

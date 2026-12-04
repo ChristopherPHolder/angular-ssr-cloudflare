@@ -21,7 +21,9 @@ export class AuthEffects {
     if (isPlatformBrowser(this.platformId)) {
       // should we finish the signIn ?
       const requestToken = window.localStorage.getItem('requestToken');
-      requestToken && this.signInFinish(requestToken);
+      if (requestToken) {
+        this.signInFinish(requestToken);
+      }
     }
   }
 

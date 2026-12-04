@@ -74,9 +74,7 @@ export class AppShellComponent {
     trackByProp<TMDBMovieGenreModel>('name');
 
   searchMovie(term: string) {
-    term === ''
-      ? this.router.navigate(['list/category/popular'])
-      : this.router.navigate([`list/search/${term}`]);
+    void this.router.navigate([term === '' ? 'list/category/popular' : `list/search/${term}`]);
   }
 
   closeSidenav = () => {

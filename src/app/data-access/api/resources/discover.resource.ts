@@ -24,8 +24,12 @@ function getTMDBDiscoverOptions(options: TMDBPaginateOptions): TMDBDiscoverOptio
     ...getTMDBPaginateOptions(tmdbOptions),
     ...getTMDBSortOptions(tmdbOptions),
   };
-  with_cast && (discoverOptions['with_cast'] = with_cast);
-  with_genres && (discoverOptions['with_genres'] = with_genres);
+  if (with_cast) {
+    discoverOptions['with_cast'] = with_cast;
+  }
+  if (with_genres) {
+    discoverOptions['with_genres'] = with_genres;
+  }
   return discoverOptions;
 }
 

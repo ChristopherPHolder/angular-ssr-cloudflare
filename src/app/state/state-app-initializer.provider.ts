@@ -25,13 +25,13 @@ export function withGobalStateInitializer() {
           // initial route prefetch
           routerState.routerParams$.pipe(take(1)).subscribe(({ layout, type, identifier }) => {
             // default route
-            layout === 'list' &&
-              type === 'category' &&
+            if (layout === 'list' && type === 'category') {
               movieState.initialize({ category: identifier });
+            }
             // movie detail route
-            layout === 'detail' &&
-              type === 'movie' &&
+            if (layout === 'detail' && type === 'movie') {
               movieState.initialize({ movieId: identifier });
+            }
           });
         };
       },

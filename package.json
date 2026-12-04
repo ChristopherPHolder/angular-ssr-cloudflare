@@ -10,7 +10,7 @@
     "deploy": "vp build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "prepare": "vp config",
-    "check": "vp check"
+    "check": "vp check --deny-warnings"
   },
   "dependencies": {
     "@angular/common": "~22.3.2",
