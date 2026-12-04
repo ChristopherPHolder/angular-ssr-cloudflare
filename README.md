@@ -57,7 +57,11 @@ accepts `>=6.0 <6.1`.
 
 ## Getting started
 
-Requires Node.js 26 and npm 11.
+Requires Node.js 26 and npm 12.
+
+npm 12 blocks dependency install scripts unless `allowScripts` in
+`package.json` approves them. Only `esbuild` and `workerd` are approved; both
+only verify the platform binary they already get from an optional dependency.
 
 ```bash
 npm install
