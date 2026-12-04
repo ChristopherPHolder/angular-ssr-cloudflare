@@ -1,0 +1,89 @@
+name: Preview
+
+# Run by hand from the Actions tab: pick a branch under "Use workflow from" and
+# it gets its own Cloudflare Preview URL. Re-running on the same branch updates
+# that Preview in place. preview-cleanup.yml deletes it 24 hours after its last
+# deploy.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One Preview per branch. A newer run supersedes the one it interrupts.
+concurrency:
+  group: preview-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Deploy preview
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+
+      - name: Build
+        run: vp build
+
+      # The Preview name becomes part of a hostname,
+      # `<name>-angular-ssr-cloudflare.chris-holder.workers.dev`, and a DNS
+      # label can't exceed 63 characters. `feat/Contact_Sheet` becomes
+      # `feat-contact-sheet`.
+      - name: Name the Preview
+        id: name
+        run: |
+          name="$(printf '%s' "$BRANCH" \
+            | tr '[:upper:]' '[:lower:]' \
+            | tr -cs 'a-z0-9' '-' \
+            | cut -c1-32 \
+            | sed 's/^-*//; s/-*$//')"
+          echo "name=${name:-preview}" >> "$GITHUB_OUTPUT"
+        env:
+          BRANCH: ${{ github.ref_name }}
+
+      # Deploys dist/ssr/wrangler.json, written by the build — see deploy.yml.
+      # `--json` still prints Wrangler's upload table to stdout ahead of the
+      # payload, so the payload is taken from the last line that opens an
+      # object onwards.
+      - name: Create or update the Preview
+        id: deploy
+        run: |
+          set -o pipefail
+          vp exec wrangler preview --name "$PREVIEW_NAME" --json | tee wrangler-preview.log
+          url="$(awk '/^\{/ { start = NR } { line[NR] = $0 } END { for (i = start; i <= NR; i++) print line[i] }' wrangler-preview.log \
+            | jq -er '.preview.urls[0]')"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          PREVIEW_NAME: ${{ steps.name.outputs.name }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke test the Preview
+        run: |
+          curl --fail --show-error --silent --location \
+            --retry 5 --retry-delay 3 --retry-all-errors \
+            --output /dev/null "$PREVIEW_URL"
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+
+      - name: Summarize
+        run: |
+          expires="$(date -u -d '+24 hours' '+%Y-%m-%d %H:%M UTC')"
+          {
+            echo "### Preview deployed"
+            echo
+            echo "**$PREVIEW_URL**"
+            echo
+            echo "Branch \`$BRANCH\` at \`${GITHUB_SHA:0:7}\`. Deleted around $expires unless deployed again."
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          BRANCH: ${{ github.ref_name }}

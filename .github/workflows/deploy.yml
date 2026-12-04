@@ -1,0 +1,62 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Re-deploys main by hand, e.g. after rotating a secret. The job refuses any
+  # other branch, so this can't push a feature branch to production — that is
+  # what preview.yml is for.
+  workflow_dispatch:
+
+# Never let two production deploys race; queue them instead of cancelling, so
+# an in-flight deploy is always allowed to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy to production
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://angular-ssr-cloudflare.chris-holder.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installs Vite+, the Node version in .node-version, and the
+      # dependencies (`vp install`), with the package cache restored.
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+
+      - name: Check
+        run: vp run check
+
+      - name: Build
+        run: vp build
+
+      # No -c: the build is what produces the config Wrangler deploys. The
+      # Cloudflare Vite plugin writes dist/ssr/wrangler.json with the resolved
+      # `main` and assets directory, and points .wrangler/deploy/config.json at
+      # it. Naming wrangler.jsonc here would deploy the source config instead,
+      # which has no assets directory.
+      - name: Deploy
+        run: vp exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Catches SSR failures that a green build hides — in particular a Host
+      # header rejected by `allowedHosts` in src/main.server.ts.
+      - name: Smoke test
+        run: |
+          curl --fail --show-error --silent --location \
+            --retry 5 --retry-delay 3 --retry-all-errors \
+            --output /dev/null \
+            https://angular-ssr-cloudflare.chris-holder.workers.dev/
