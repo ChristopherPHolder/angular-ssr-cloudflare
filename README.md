@@ -154,14 +154,14 @@ Two settings in `wrangler.jsonc` matter:
 
 ## Scripts
 
-| Script               | What it does                                                  |
-| -------------------- | ------------------------------------------------------------- |
-| `npm run dev`        | Dev server at `localhost:4200`, Worker running in `workerd`   |
-| `npm run build`      | Production build into `dist/client` and `dist/ssr`            |
-| `npm run preview`    | Serve the built Worker locally (run `build` first)            |
-| `npm run check`      | `vp check`: Oxfmt, Oxlint and a TypeScript type check         |
-| `npm run deploy`     | Build, then deploy to Cloudflare Workers                      |
-| `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` from Wrangler bindings |
+| Script               | What it does                                                     |
+| -------------------- | ---------------------------------------------------------------- |
+| `npm run dev`        | Dev server at `localhost:4200`, Worker running in `workerd`      |
+| `npm run build`      | Production build into `dist/client` and `dist/ssr`               |
+| `npm run preview`    | Serve the built Worker locally (run `build` first)               |
+| `npm run check`      | `vp check --deny-warnings`: Oxfmt, Oxlint and a TypeScript check |
+| `npm run deploy`     | Build, then deploy to Cloudflare Workers                         |
+| `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` from Wrangler bindings    |
 
 With the global `vp` CLI the same commands are `vp dev`, `vp build`,
 `vp preview` and `vp check`; `vp check --fix` formats and applies lint fixes.
