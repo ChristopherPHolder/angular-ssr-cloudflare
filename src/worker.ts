@@ -26,15 +26,29 @@ const WARM_PATHS = [
 ];
 
 /**
+ * The countries `WARM_PATHS` are rendered for. Pages are cached per country,
+ * so each one has its own copy to keep warm.
+ */
+const WARM_REGIONS = ['US', 'GB', 'DE'];
+
+/** A page as it is rendered and cached: one URL renders once per country. */
+interface Page {
+  url: string;
+  /** The visitor's country, or `null` when Cloudflare doesn't know it. */
+  region: string | null;
+}
+
+/**
  * Cloudflare Worker entry.
  *
  * Static assets are served by the asset worker before a request reaches here,
  * so everything that arrives is either a TMDB API call, which is proxied, or a
- * page request. Pages are rendered into the built `index.html` and cached in
- * KV. A cached page is served as it is while fresh; once stale it is still
+ * page request. Pages are rendered into the built `index.html` for the
+ * visitor's country and cached in KV. A cached page is served as it is while fresh; once stale it is still
  * served, but re-rendered in the background for the next visitor.
  *
- * A Cron Trigger also renders `WARM_PATHS` into the cache ahead of time, so
+ * A Cron Trigger also renders `WARM_PATHS` for each of `WARM_REGIONS` into the
+ * cache ahead of time, so
  * the first visitors after a deploy or a quiet spell don't wait for a render.
  *
  * In `vite dev` the cache is skipped: the template carries Vite's dev
@@ -46,25 +60,27 @@ export default {
       return proxyTmdb(request, env);
     }
 
+    const page: Page = { url: request.url, region: visitorRegion(request.cf) };
+
     if (import.meta.env.DEV) {
-      return htmlResponse(await renderPage(request, env), 'BYPASS');
+      return htmlResponse(await renderPage(page, env), 'BYPASS');
     }
 
     const cache = new PageCache(env.PAGE_CACHE, env.CF_VERSION_METADATA.id);
-    const cached = await cache.match(request);
+    const cached = await cache.match(page);
 
     if (cached && !cached.stale) {
       return htmlResponse(cached.html, 'HIT');
     }
 
     if (cached) {
-      ctx.waitUntil(renderPage(request, env).then((html) => cache.put(request, html)));
+      ctx.waitUntil(renderPage(page, env).then((html) => cache.put(page, html)));
 
       return htmlResponse(cached.html, 'STALE');
     }
 
-    const html = await renderPage(request, env);
-    ctx.waitUntil(cache.put(request, html));
+    const html = await renderPage(page, env);
+    ctx.waitUntil(cache.put(page, html));
 
     return htmlResponse(html, 'MISS');
   },
@@ -76,14 +92,14 @@ export default {
 
     const cache = new PageCache(env.PAGE_CACHE, env.CF_VERSION_METADATA.id);
 
-    const results = await Promise.allSettled(
-      WARM_PATHS.map(async (path) => {
-        // A cron run has no incoming request, so pages render against the
-        // public origin, which Angular's `allowedHosts` has to accept.
-        const request = new Request(new URL(path, env.PUBLIC_ORIGIN));
+    // A cron run has no incoming request, so pages render against the public
+    // origin, which Angular's `allowedHosts` has to accept.
+    const pages = WARM_REGIONS.flatMap((region) =>
+      WARM_PATHS.map((path): Page => ({ url: new URL(path, env.PUBLIC_ORIGIN).href, region })),
+    );
 
-        await cache.put(request, await renderPage(request, env));
-      }),
+    const results = await Promise.allSettled(
+      pages.map(async (page) => cache.put(page, await renderPage(page, env))),
     );
 
     const failures = results.filter((result) => result.status === 'rejected');
@@ -91,21 +107,32 @@ export default {
     if (failures.length > 0) {
       throw new AggregateError(
         failures.map((failure) => failure.reason),
-        `${failures.length} of ${WARM_PATHS.length} pages could not be pre-rendered`,
+        `${failures.length} of ${pages.length} pages could not be pre-rendered`,
       );
     }
   },
 } satisfies ExportedHandler<Env>;
 
-async function renderPage(request: Request, env: Env): Promise<string> {
-  const template = await env.ASSETS.fetch(new URL('/index.html', request.url));
+/**
+ * The visitor's country, as Cloudflare reports it. `XX` (unknown) and `T1`
+ * (Tor) aren't countries, so they count as no region.
+ */
+function visitorRegion(cf: IncomingRequestCfProperties | undefined): string | null {
+  const country: string | undefined = cf?.country;
+
+  return country && country !== 'XX' && country !== 'T1' ? country : null;
+}
+
+async function renderPage(page: Page, env: Env): Promise<string> {
+  const template = await env.ASSETS.fetch(new URL('/index.html', page.url));
 
   if (!template.ok) {
     throw new Error(`index.html could not be loaded: ${template.status}`);
   }
 
   return render({
-    url: request.url,
+    url: page.url,
+    region: page.region,
     document: await template.text(),
     tmdbReadAccessToken: env.TMDB_READ_ACCESS_TOKEN,
   });
@@ -132,8 +159,9 @@ function proxyTmdb(request: Request, env: Env): Promise<Response> {
 /**
  * Rendered pages, stored in Workers KV.
  *
- * The output is the same for every visitor (sign-in state lives in the
- * browser's `localStorage`), so a page is keyed by its URL alone.
+ * The output is the same for every visitor from the same country (sign-in state
+ * lives in the browser's `localStorage`), so a page is keyed by its URL and the
+ * visitor's region.
  *
  * Each page is stored with the time it was rendered, which decides whether it
  * is still fresh. KV drops it once it is past its stale window too.
@@ -162,8 +190,8 @@ class PageCache {
     this.#version = version;
   }
 
-  async match(request: Request): Promise<CachedPage | undefined> {
-    const { value, metadata } = await this.#store.getWithMetadata<PageMetadata>(this.#key(request));
+  async match(page: Page): Promise<CachedPage | undefined> {
+    const { value, metadata } = await this.#store.getWithMetadata<PageMetadata>(this.#key(page));
 
     if (value === null || metadata === null) {
       return undefined;
@@ -174,17 +202,17 @@ class PageCache {
     return { html: value, stale: ageSeconds > FRESH_SECONDS };
   }
 
-  async put(request: Request, html: string): Promise<void> {
-    await this.#store.put(this.#key(request), html, {
+  async put(page: Page, html: string): Promise<void> {
+    await this.#store.put(this.#key(page), html, {
       expirationTtl: FRESH_SECONDS + STALE_SECONDS,
       metadata: { renderedAt: Date.now() } satisfies PageMetadata,
     });
   }
 
-  #key(request: Request): string {
-    const { pathname, search } = new URL(request.url);
+  #key(page: Page): string {
+    const { pathname, search } = new URL(page.url);
 
-    return `${this.#version}:${pathname}${search}`;
+    return `${this.#version}:${page.region ?? '-'}:${pathname}${search}`;
   }
 }
 

@@ -9,6 +9,7 @@ import { TMDBDiscoverOptions } from './discover.resource';
 import { getTMDBSortOptions } from '../sort/utils';
 import { inject, Service } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { injectVisitorRegion } from '../visitor-region';
 
 const base = [baseUrlApiV3, 'movie'].join('/');
 
@@ -27,6 +28,7 @@ export type CategoryResponse = TMDBPaginateResult<TMDBMovieModel>;
 @Service()
 export class MovieResource {
   private readonly http: HttpClient = inject(HttpClient);
+  private readonly region = injectVisitorRegion();
 
   getMoviesRecommendations = (
     id: string,
@@ -45,13 +47,15 @@ export class MovieResource {
   getCredits = (id: string): Observable<CreditsResponse> =>
     this.http.get<CreditsResponse>(URL_MOVIE_CREDITS(id));
 
+  /** A category list, localised to the visitor's country when it is known. */
   getMovieCategory = (
     category: string,
     params: TMDBPaginateOptions = {} as TMDBPaginateOptions,
   ): Observable<CategoryResponse> => {
-    params = getTMDBMovieOptions(params);
+    const region = this.region ? { region: this.region } : {};
+
     return this.http.get<CategoryResponse>(URL_MOVIE_CATEGORY(category), {
-      params: params as unknown as HttpParams,
+      params: { ...getTMDBMovieOptions(params), ...region } as unknown as HttpParams,
     });
   };
 

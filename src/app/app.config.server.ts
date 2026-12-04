@@ -6,6 +6,7 @@ import { concatMap, EMPTY, Observable, of } from 'rxjs';
 import { appConfig } from './app.config';
 import { SVG_ICONS } from './renderer/svg-icons';
 import { RxServerRenderStrategy } from './rx-server-render-strategy';
+import { provideVisitorRegionTransfer } from './data-access/api/visitor-region';
 
 /**
  * Server-side SVG load strategy for the Cloudflare Workers runtime.
@@ -40,6 +41,7 @@ export class ServerSvgLoadStrategy implements SvgLoadStrategy {
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(),
+    provideVisitorRegionTransfer(),
     // Force synchronous (native) rendering during SSR so rx-angular's
     // concurrent strategies don't cause a hydration flicker. See
     // ./rx-server-render-strategy.
