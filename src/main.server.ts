@@ -3,12 +3,15 @@ import { renderApplication } from '@angular/platform-server';
 import { App } from './app/app';
 import { config } from './app/app.config.server';
 import { TMDB_READ_ACCESS_TOKEN } from './app/data-access/api/tmdb-server.interceptor';
+import { SERVER_VISITOR_REGION } from './app/data-access/api/visitor-region';
 
 export interface RenderOptions {
   /** The page to render. */
   url: string;
   /** The contents of the built `index.html`, rendered into. */
   document: string;
+  /** The visitor's country, which localises the movie lists, if known. */
+  region: string | null;
   /** The app's TMDB token, for the requests made while rendering. */
   tmdbReadAccessToken: string;
 }
@@ -23,6 +26,7 @@ export interface RenderOptions {
 export default function render({
   url,
   document,
+  region,
   tmdbReadAccessToken,
 }: RenderOptions): Promise<string> {
   return renderApplication(
@@ -31,7 +35,10 @@ export default function render({
       document,
       url,
       allowedHosts: ['localhost', 'angular-ssr-cloudflare.toholderandrews-4c2.workers.dev'],
-      platformProviders: [{ provide: TMDB_READ_ACCESS_TOKEN, useValue: tmdbReadAccessToken }],
+      platformProviders: [
+        { provide: TMDB_READ_ACCESS_TOKEN, useValue: tmdbReadAccessToken },
+        { provide: SERVER_VISITOR_REGION, useValue: region },
+      ],
     },
   );
 }
