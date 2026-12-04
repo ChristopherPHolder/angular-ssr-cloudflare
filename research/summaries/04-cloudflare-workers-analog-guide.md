@@ -34,7 +34,7 @@ npm run deploy   # build + deploy to Workers
 
 Wrangler detects Analog and generates:
 
-- **Main entry:** `.output/server/index.mjs`  ← Nitro server build output
+- **Main entry:** `.output/server/index.mjs` ← Nitro server build output
 - **Assets directory:** `.output/public`
 - **Compatibility flags:** `nodejs_compat`
 - **Observability:** enabled by default
@@ -51,7 +51,7 @@ Deploys to `*.workers.dev` or a custom domain via CI/CD.
 
 ## Our notes / caveats — how this differs from plain Angular SSR (#1–#3)
 
-- **Different build system & output.** Analog uses **Vite + Nitro**, so the build output is `.output/server/index.mjs` + `.output/public` — *not* the Angular CLI's `dist/browser` + `dist/server/server.mjs` from sources [#1](01-deploy-angular-ssr-on-cloudflare.md)/[#2](02-cloudflare-workers-angular-guide.md). Don't mix the two Wrangler configs.
-- **`nodejs_compat` required** — unlike the CLI's `platform: "neutral"` approach (which *removes* Node APIs), Analog/Nitro's Cloudflare target relies on the `nodejs_compat` flag.
+- **Different build system & output.** Analog uses **Vite + Nitro**, so the build output is `.output/server/index.mjs` + `.output/public` — _not_ the Angular CLI's `dist/browser` + `dist/server/server.mjs` from sources [#1](01-deploy-angular-ssr-on-cloudflare.md)/[#2](02-cloudflare-workers-angular-guide.md). Don't mix the two Wrangler configs.
+- **`nodejs_compat` required** — unlike the CLI's `platform: "neutral"` approach (which _removes_ Node APIs), Analog/Nitro's Cloudflare target relies on the `nodejs_compat` flag.
 - **Decision point:** use plain `@angular/ssr` on Workers (#1/#2) for a thin, CLI-native SSR app; reach for **Analog** when you want a full meta-framework (file-based routing, server routes, SSG) and are happy on the Vite/Nitro stack.
 - Nitro also targets Cloudflare **Pages**; this guide specifically covers the **Workers** target.

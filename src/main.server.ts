@@ -17,10 +17,7 @@ export default function render(url: string, document: string): Promise<string> {
     {
       document,
       url,
-      allowedHosts: [
-        'localhost',
-        'angular-ssr-cloudflare.toholderandrews-4c2.workers.dev',
-      ],
+      allowedHosts: ['localhost', 'angular-ssr-cloudflare.toholderandrews-4c2.workers.dev'],
     },
   );
 }

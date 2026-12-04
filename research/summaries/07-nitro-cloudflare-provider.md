@@ -18,7 +18,7 @@ bindings. For our Workers-only target, the relevant preset is **`cloudflare_modu
 
 ```ts
 // nitro.config.ts
-export default defineConfig({ preset: "cloudflare_module" })
+export default defineConfig({ preset: 'cloudflare_module' });
 ```
 
 ## Wrangler & runtime

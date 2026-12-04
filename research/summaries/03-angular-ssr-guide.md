@@ -30,11 +30,11 @@ static site with no server, set `outputMode: "static"` in `angular.json`.
 
 ## Render modes (`ServerRoute[]` in `app.routes.server.ts`)
 
-| Mode | Acronym | Behavior |
-|------|---------|----------|
-| `RenderMode.Server` | SSR | Renders on the server per request; sends fully populated HTML. |
-| `RenderMode.Client` | CSR | Default browser rendering. |
-| `RenderMode.Prerender` | SSG | Static HTML generated at build time. |
+| Mode                   | Acronym | Behavior                                                       |
+| ---------------------- | ------- | -------------------------------------------------------------- |
+| `RenderMode.Server`    | SSR     | Renders on the server per request; sends fully populated HTML. |
+| `RenderMode.Client`    | CSR     | Default browser rendering.                                     |
+| `RenderMode.Prerender` | SSG     | Static HTML generated at build time.                           |
 
 ```typescript
 export const serverRoutes: ServerRoute[] = [
@@ -62,5 +62,5 @@ Both give platform-agnostic SSR; the non-Node one is what sources
 
 ## Our notes / caveats
 
-- This is the **source of truth** for the concepts the other two sources apply. Read it to understand *why* `platform: "neutral"` + `AngularAppEngine` is required on Workers.
+- This is the **source of truth** for the concepts the other two sources apply. Read it to understand _why_ `platform: "neutral"` + `AngularAppEngine` is required on Workers.
 - Living, version-pinned docs (v22.1.5 at capture) — APIs like render modes and `outputMode` have evolved across recent majors, so match guidance to your installed Angular version.
