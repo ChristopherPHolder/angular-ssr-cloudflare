@@ -23,7 +23,7 @@
     "html_handling": "none",
   },
   /**
-   * Rendered pages (see `src/page-cache.ts`). No `id`: `wrangler deploy`
+   * Rendered pages (see `PageCache` in `src/worker.ts`). No `id`: `wrangler deploy`
    * provisions the namespace on first deploy, and local dev uses Miniflare's.
    */
   "kv_namespaces": [{ "binding": "PAGE_CACHE" }],
