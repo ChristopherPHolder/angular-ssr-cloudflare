@@ -12,7 +12,7 @@ type Actions = {
 @Component({
   selector: 'app-list-remove',
   templateUrl: './list-remove.component.html',
-  styleUrls: ['./list-remove.component.scss'],
+  styleUrl: './list-remove.component.scss',
 })
 export default class ListRemoveComponent extends RxState<never> implements AfterViewInit {
   public adapter = inject(ListDetailAdapter);

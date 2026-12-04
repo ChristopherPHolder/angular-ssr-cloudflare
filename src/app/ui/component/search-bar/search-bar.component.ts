@@ -6,7 +6,6 @@ import {
   input,
   linkedSignal,
   signal,
-  ViewEncapsulation,
   viewChild,
 } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,7 +31,7 @@ type UiActions = {
       (focus)="ui.formClick($event)"
     >
       <button type="submit" class="magnifier-button" aria-label="Search for a movie">
-        <fast-svg name="search" size="1.125em"></fast-svg>
+        <fast-svg name="search" size="1.125em" />
       </button>
       <input
         data-uf="q"
@@ -45,8 +44,7 @@ type UiActions = {
       />
     </form>
   `,
-  styleUrls: ['search-bar.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: 'search-bar.component.scss',
   host: {
     '[class.opened]': 'open()',
   },

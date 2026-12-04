@@ -33,11 +33,11 @@
               [href]="'https://www.imdb.com/person/' + person.imdb_id"
             >
               IMDB
-              <fast-svg class="btn__icon" name="imdb"></fast-svg>
+              <fast-svg class="btn__icon" name="imdb" />
             </a>
           }
           <button aria-label="Back" class="btn primary-button" (click)="back()">
-            <fast-svg name="back" size="1em"></fast-svg>&nbsp; Back
+            <fast-svg name="back" size="1em" />&nbsp; Back
           </button>
         </section>
       </div>
@@ -79,11 +79,11 @@
               [href]="'https://www.imdb.com/person/' + person.imdb_id"
             >
               IMDB
-              <fast-svg class="btn__icon" name="imdb"></fast-svg>
+              <fast-svg class="btn__icon" name="imdb" />
             </a>
           }
           <button aria-label="Back" class="btn primary-button" (click)="back()">
-            <fast-svg name="back" size="1em"></fast-svg>&nbsp; Back
+            <fast-svg name="back" size="1em" />&nbsp; Back
           </button>
         </section>
       </div>
@@ -128,8 +128,7 @@
       </button>
     </div>
   }
-  <ui-movie-list (paginate)="paginate()" [movies]="infiniteScrollRecommendations().results">
-  </ui-movie-list>
+  <ui-movie-list (paginate)="paginate()" [movies]="infiniteScrollRecommendations().results" />
   @if (infiniteScrollRecommendations().loading) {
     <div class="loader"></div>
   }

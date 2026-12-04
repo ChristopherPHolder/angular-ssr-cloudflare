@@ -1,6 +1,6 @@
 import { selectSlice } from '@rx-angular/state/selections';
 import { Location, NgOptimizedImage } from '@angular/common';
-import { Component, ElementRef, inject, ViewEncapsulation, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, mergeWith } from 'rxjs';
 import { MovieCast, MovieDetailAdapter } from './movie-detail-page.adapter';
@@ -36,8 +36,7 @@ type RecommendationContext = {
   ],
   selector: 'ct-movie',
   templateUrl: './movie-detail-page.component.html',
-  styleUrls: ['./movie-detail-page.component.scss'],
-  encapsulation: ViewEncapsulation.Emulated,
+  styleUrl: './movie-detail-page.component.scss',
 })
 export default class MovieDetailPageComponent {
   private readonly location = inject(Location);
