@@ -4,16 +4,24 @@ import {
 } from './app/data-access/api/resources/internal/base-urls.constant';
 import render from './main.server';
 
-/** How long a rendered page is served from KV before it is rendered again. */
-const TTL_SECONDS = 300;
+/** How long a cached page is served as it is. */
+const FRESH_SECONDS = 300;
+
+/**
+ * How much longer a cached page is still served once it is no longer fresh,
+ * while a new copy renders in the background. After that it is dropped, and
+ * the next visitor waits for a render.
+ */
+const STALE_SECONDS = 3600;
 
 /**
  * Cloudflare Worker entry.
  *
  * Static assets are served by the asset worker before a request reaches here,
  * so everything that arrives is either a TMDB API call, which is proxied, or a
- * page request. Pages are served from KV when cached, and otherwise rendered
- * into the built `index.html` and cached on the way out.
+ * page request. Pages are rendered into the built `index.html` and cached in
+ * KV. A cached page is served as it is while fresh; once stale it is still
+ * served, but re-rendered in the background for the next visitor.
  *
  * In `vite dev` the cache is skipped: the template carries Vite's dev
  * transforms and every edit has to show up on the next reload.
@@ -31,8 +39,14 @@ export default {
     const cache = new PageCache(env.PAGE_CACHE, env.CF_VERSION_METADATA.id);
     const cached = await cache.match(request);
 
+    if (cached && !cached.stale) {
+      return htmlResponse(cached.html, 'HIT');
+    }
+
     if (cached) {
-      return cached;
+      ctx.waitUntil(renderPage(request, env).then((html) => cache.put(request, html)));
+
+      return htmlResponse(cached.html, 'STALE');
     }
 
     const html = await renderPage(request, env);
@@ -80,10 +94,24 @@ function proxyTmdb(request: Request, env: Env): Promise<Response> {
  * The output is the same for every visitor (sign-in state lives in the
  * browser's `localStorage`), so a page is keyed by its URL alone.
  *
+ * Each page is stored with the time it was rendered, which decides whether it
+ * is still fresh. KV drops it once it is past its stale window too.
+ *
  * Keys are also scoped to the Worker version. A page names the hashed bundles
  * of the build that rendered it, and those are gone after the next deploy;
  * scoping by version makes every deploy start from an empty cache.
  */
+interface CachedPage {
+  html: string;
+  /** Past its fresh window: serve it, but render a new copy. */
+  stale: boolean;
+}
+
+interface PageMetadata {
+  /** When the page was rendered, in milliseconds since the epoch. */
+  renderedAt: number;
+}
+
 class PageCache {
   readonly #store: KVNamespace;
   readonly #version: string;
@@ -93,14 +121,23 @@ class PageCache {
     this.#version = version;
   }
 
-  async match(request: Request): Promise<Response | undefined> {
-    const html = await this.#store.get(this.#key(request));
+  async match(request: Request): Promise<CachedPage | undefined> {
+    const { value, metadata } = await this.#store.getWithMetadata<PageMetadata>(this.#key(request));
 
-    return html === null ? undefined : htmlResponse(html, 'HIT');
+    if (value === null || metadata === null) {
+      return undefined;
+    }
+
+    const ageSeconds = (Date.now() - metadata.renderedAt) / 1000;
+
+    return { html: value, stale: ageSeconds > FRESH_SECONDS };
   }
 
   async put(request: Request, html: string): Promise<void> {
-    await this.#store.put(this.#key(request), html, { expirationTtl: TTL_SECONDS });
+    await this.#store.put(this.#key(request), html, {
+      expirationTtl: FRESH_SECONDS + STALE_SECONDS,
+      metadata: { renderedAt: Date.now() } satisfies PageMetadata,
+    });
   }
 
   #key(request: Request): string {
@@ -110,7 +147,7 @@ class PageCache {
   }
 }
 
-function htmlResponse(html: string, cache: 'HIT' | 'MISS' | 'BYPASS'): Response {
+function htmlResponse(html: string, cache: 'HIT' | 'STALE' | 'MISS' | 'BYPASS'): Response {
   return new Response(html, {
     headers: {
       'content-type': 'text/html;charset=utf-8',
