@@ -15,6 +15,17 @@ const FRESH_SECONDS = 300;
 const STALE_SECONDS = 3600;
 
 /**
+ * The most-visited pages, rendered on a schedule (see `triggers` in
+ * `wrangler.jsonc`) so they never go cold.
+ */
+const WARM_PATHS = [
+  '/',
+  '/list/category/popular',
+  '/list/category/top_rated',
+  '/list/category/upcoming',
+];
+
+/**
  * Cloudflare Worker entry.
  *
  * Static assets are served by the asset worker before a request reaches here,
@@ -22,6 +33,9 @@ const STALE_SECONDS = 3600;
  * page request. Pages are rendered into the built `index.html` and cached in
  * KV. A cached page is served as it is while fresh; once stale it is still
  * served, but re-rendered in the background for the next visitor.
+ *
+ * A Cron Trigger also renders `WARM_PATHS` into the cache ahead of time, so
+ * the first visitors after a deploy or a quiet spell don't wait for a render.
  *
  * In `vite dev` the cache is skipped: the template carries Vite's dev
  * transforms and every edit has to show up on the next reload.
@@ -53,6 +67,33 @@ export default {
     ctx.waitUntil(cache.put(request, html));
 
     return htmlResponse(html, 'MISS');
+  },
+
+  async scheduled(_controller, env) {
+    if (import.meta.env.DEV) {
+      return;
+    }
+
+    const cache = new PageCache(env.PAGE_CACHE, env.CF_VERSION_METADATA.id);
+
+    const results = await Promise.allSettled(
+      WARM_PATHS.map(async (path) => {
+        // A cron run has no incoming request, so pages render against the
+        // public origin, which Angular's `allowedHosts` has to accept.
+        const request = new Request(new URL(path, env.PUBLIC_ORIGIN));
+
+        await cache.put(request, await renderPage(request, env));
+      }),
+    );
+
+    const failures = results.filter((result) => result.status === 'rejected');
+
+    if (failures.length > 0) {
+      throw new AggregateError(
+        failures.map((failure) => failure.reason),
+        `${failures.length} of ${WARM_PATHS.length} pages could not be pre-rendered`,
+      );
+    }
   },
 } satisfies ExportedHandler<Env>;
 
