@@ -27,8 +27,18 @@ import { Component, effect, inject, signal } from '@angular/core';
   `,
   styleUrl: 'dark-mode-toggle.component.scss',
 })
+/**
+ * Switches the page between the light and dark theme.
+ *
+ * The theme is a `light` or `dark` class on `<body>`, which the design tokens
+ * in `ui/token/_dark-light-mode.scss` key off. The effect also runs during
+ * SSR, so the server-rendered page already carries `class="light"` and the
+ * first paint is themed before the app hydrates.
+ */
 export class DarkModeToggleComponent {
   private readonly document = inject(DOCUMENT);
+
+  /** Light is the default; the choice is not persisted between visits. */
   readonly isLightTheme = signal(true);
 
   constructor() {

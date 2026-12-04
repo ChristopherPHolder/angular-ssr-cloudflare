@@ -57,6 +57,18 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Prefer the `@Service` decorator over `@Injectable({providedIn: 'root'})` for new singleton services (Angular v22+)
 - Use the `inject()` function instead of constructor injection
 
+## Repo-specific rules
+
+- Components take plain values through `input()`, never `Observable` inputs. Convert observables with `toSignal` in the parent before binding them.
+- Domain state (`src/app/state/`), page adapters and `RouterState` use `@rx-angular/state`. Keep them `RxState`-based and read them from components with `toSignal`; use signals for state that lives in a single component.
+- Use `@defer` for UI that should load on demand (see the account menu in `app-shell`). Do NOT hand-roll lazy component loading with dynamic `import()` and `ViewContainerRef`.
+- Use `@for (...; track item.id)` with the item's identity. Do NOT write `trackBy` helper functions.
+- Do NOT set `encapsulation: ViewEncapsulation.Emulated`; it is the default.
+- Use `styleUrl` (singular) when a component has one stylesheet.
+- Use self-closing tags for components and `ng-content`/`ng-container` with no content, e.g. `<ui-star-rating [rating]="r" />`.
+- Do NOT use deprecated APIs. `typescript/no-deprecated` is a lint error, so `vp run check` fails on them.
+- Do NOT read browser globals (`window`, `location`, `localStorage`) directly; every page is rendered in a Cloudflare Worker. Inject `DOCUMENT`, or guard browser-only code with `isPlatformBrowser`.
+
 <!--VITE PLUS START-->
 
 # Using Vite+, the Unified Toolchain for the Web
