@@ -1,3 +1,7 @@
+import {
+  TMDB_ORIGIN,
+  TMDB_PROXY_PATH,
+} from './app/data-access/api/resources/internal/base-urls.constant';
 import render from './main.server';
 
 /** How long a rendered page is served from KV before it is rendered again. */
@@ -7,15 +11,19 @@ const TTL_SECONDS = 300;
  * Cloudflare Worker entry.
  *
  * Static assets are served by the asset worker before a request reaches here,
- * so everything that arrives is a page request. Pages are served from KV when
- * cached, and otherwise rendered into the built `index.html` and cached on the
- * way out.
+ * so everything that arrives is either a TMDB API call, which is proxied, or a
+ * page request. Pages are served from KV when cached, and otherwise rendered
+ * into the built `index.html` and cached on the way out.
  *
  * In `vite dev` the cache is skipped: the template carries Vite's dev
  * transforms and every edit has to show up on the next reload.
  */
 export default {
   async fetch(request, env, ctx) {
+    if (new URL(request.url).pathname.startsWith(`${TMDB_PROXY_PATH}/`)) {
+      return proxyTmdb(request, env);
+    }
+
     if (import.meta.env.DEV) {
       return htmlResponse(await renderPage(request, env), 'BYPASS');
     }
@@ -41,7 +49,29 @@ async function renderPage(request: Request, env: Env): Promise<string> {
     throw new Error(`index.html could not be loaded: ${template.status}`);
   }
 
-  return render(request.url, await template.text());
+  return render({
+    url: request.url,
+    document: await template.text(),
+    tmdbReadAccessToken: env.TMDB_READ_ACCESS_TOKEN,
+  });
+}
+
+/**
+ * Forwards a request for `TMDB_PROXY_PATH` to TMDB.
+ *
+ * A signed-in user's request already carries their own token. Every other
+ * request is signed with the app's token, which stays a Worker secret.
+ */
+function proxyTmdb(request: Request, env: Env): Promise<Response> {
+  const { pathname, search } = new URL(request.url);
+  const target = new URL(pathname.slice(TMDB_PROXY_PATH.length) + search, TMDB_ORIGIN);
+
+  const headers = new Headers({
+    authorization: request.headers.get('authorization') ?? `Bearer ${env.TMDB_READ_ACCESS_TOKEN}`,
+    'content-type': request.headers.get('content-type') ?? 'application/json;charset=utf-8',
+  });
+
+  return fetch(target, { method: request.method, headers, body: request.body });
 }
 
 /**
