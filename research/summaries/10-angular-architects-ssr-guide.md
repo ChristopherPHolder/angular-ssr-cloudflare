@@ -8,7 +8,7 @@
 A deep, reputable Angular SSR guide — conceptually stronger than the official
 docs in places (hydration internals, incremental hydration, per-route render
 modes). **No Cloudflare/edge content** — it's Node/static-hosting only — so it's
-a *concepts* reference, complementing source [#3](03-angular-ssr-guide.md).
+a _concepts_ reference, complementing source [#3](03-angular-ssr-guide.md).
 
 ## Covers
 
@@ -22,5 +22,5 @@ a *concepts* reference, complementing source [#3](03-angular-ssr-guide.md).
 
 ## Our notes / caveats
 
-- **No edge/Workers coverage** — do not treat as a deployment reference for our target. Its value is the *why/how* of SSR + hydration.
+- **No edge/Workers coverage** — do not treat as a deployment reference for our target. Its value is the _why/how_ of SSR + hydration.
 - Audience: intermediate→advanced. Pin to v19.2; confirm details against your installed Angular version.

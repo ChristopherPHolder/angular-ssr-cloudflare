@@ -53,5 +53,5 @@ to the configured `not_found_handling` behavior.
 ## Our notes / caveats
 
 - This is the **official, maintained** path — prefer it over hand-editing when starting fresh. It's the same `create-cloudflare` shortcut that source [#1](01-deploy-angular-ssr-on-cloudflare.md) mentions at the end, documented properly.
-- The page is light on the internals (no explicit `server.ts` / `platform: "neutral"` walkthrough) — source #1 is the better reference for *understanding what the neutral SSR entry does*; this doc is the better reference for *the canonical scaffold + deploy flow*.
+- The page is light on the internals (no explicit `server.ts` / `platform: "neutral"` walkthrough) — source #1 is the better reference for _understanding what the neutral SSR entry does_; this doc is the better reference for _the canonical scaffold + deploy flow_.
 - Docs are a living page ("last updated" April 2026); re-check commands and the generated `wrangler.jsonc` shape against the live page before relying on them.

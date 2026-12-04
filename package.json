@@ -1,17 +1,17 @@
 {
   "name": "angular-ssr-cloudflare",
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "start": "vite dev",
-    "dev": "vite dev",
-    "build": "vite build",
-    "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "deploy": "vp build && wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "prepare": "vp config",
+    "check": "vp check"
   },
-  "private": true,
-  "packageManager": "npm@12.2.3",
   "dependencies": {
     "@angular/common": "~22.3.2",
     "@angular/compiler": "~22.3.2",
@@ -31,12 +31,16 @@
     "@cloudflare/vite-plugin": "^1.72.0",
     "@push-based/vite-plugin-ngp": "^0.4.4",
     "@types/node": "^26.6.11",
-    "prettier": "^3.10.2",
     "sass": "^1.108.2",
     "typescript": "~6.0.3",
-    "vite": "^8.4.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0",
     "wrangler": "^4.171.0"
   },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+  },
+  "packageManager": "npm@12.2.3",
   "allowScripts": {
     "esbuild": true,
     "workerd": true,

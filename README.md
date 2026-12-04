@@ -32,16 +32,16 @@ Every route is server-rendered and hydrated on the client with event replay.
 
 ## Stack
 
-| Concern   | Choice                                                                            |
-| --------- | --------------------------------------------------------------------------------- |
-| Framework | Angular 22 (standalone, zoneless, signal-based APIs)                              |
-| Build     | Vite 8 + [`@push-based/vite-plugin-ngp`](https://push-based.github.io/vite-plugin-ngp/) |
-| SSR       | `@angular/platform-server`, rendered in `workerd`                                 |
+| Concern   | Choice                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| Framework | Angular 22 (standalone, zoneless, signal-based APIs)                                                       |
+| Build     | Vite 8 + [`@push-based/vite-plugin-ngp`](https://push-based.github.io/vite-plugin-ngp/)                    |
+| SSR       | `@angular/platform-server`, rendered in `workerd`                                                          |
 | Host      | Cloudflare Workers via [`@cloudflare/vite-plugin`](https://developers.cloudflare.com/workers/vite-plugin/) |
-| State     | [`@rx-angular/state`](https://www.rx-angular.io/)                                 |
-| Icons     | [`@push-based/ngx-fast-svg`](https://github.com/push-based/ngx-fast-svg)          |
-| Data      | TMDB REST API (v3 + v4)                                                           |
-| Tooling   | Vite, Wrangler, Prettier                                                          |
+| State     | [`@rx-angular/state`](https://www.rx-angular.io/)                                                          |
+| Icons     | [`@push-based/ngx-fast-svg`](https://github.com/push-based/ngx-fast-svg)                                   |
+| Data      | TMDB REST API (v3 + v4)                                                                                    |
+| Tooling   | [Vite+](https://viteplus.dev/) (Vite, Oxlint, Oxfmt), Wrangler                                             |
 
 ### A note on the Angular version
 
@@ -57,7 +57,10 @@ accepts `>=6.0 <6.1`.
 
 ## Getting started
 
-Requires Node.js 26 and npm 12.
+Requires Node.js 26 (pinned in `.node-version`) and npm 12. The
+[Vite+ global CLI](https://viteplus.dev/guide/) (`vp`) is optional: the local
+`vite-plus` package provides it through the npm scripts, and with the global CLI
+installed `vp` picks up the pinned Node.js and npm by itself.
 
 npm 12 blocks dependency install scripts unless `allowScripts` in
 `package.json` approves them. Only `esbuild` and `workerd` are approved; both
@@ -65,7 +68,7 @@ only verify the platform binary they already get from an optional dependency.
 
 ```bash
 npm install
-npm start
+npm run dev
 ```
 
 The dev server runs on <http://localhost:4200/>. Your Worker runs in `workerd`,
@@ -88,15 +91,16 @@ with write scope.
 
 ## Running it like production
 
-The dev server already runs the Worker in `workerd`. To exercise the *built*
+The dev server already runs the Worker in `workerd`. To exercise the _built_
 output as it will be deployed:
 
 ```bash
+npm run build
 npm run preview
 ```
 
-This builds into `dist/` (`dist/client` for assets, `dist/ssr` for the Worker)
-and serves it through the same runtime Cloudflare runs in production.
+`build` writes `dist/` (`dist/client` for assets, `dist/ssr` for the Worker), and
+`preview` serves it through the same runtime Cloudflare runs in production.
 
 ## Bundle output
 
@@ -130,7 +134,7 @@ npx wrangler login
 npm run deploy
 ```
 
-`vite build` writes a deployment config to `dist/ssr/wrangler.json`, derived from
+`vp build` writes a deployment config to `dist/ssr/wrangler.json`, derived from
 [`wrangler.jsonc`](wrangler.jsonc), with `assets.directory` pointed at the client
 build for you.
 
@@ -152,21 +156,27 @@ Two settings in `wrangler.jsonc` matter:
 
 | Script               | What it does                                                  |
 | -------------------- | ------------------------------------------------------------- |
-| `npm start`          | Dev server at `localhost:4200`, Worker running in `workerd`   |
-| `npm run dev`        | Same as `npm start`                                           |
+| `npm run dev`        | Dev server at `localhost:4200`, Worker running in `workerd`   |
 | `npm run build`      | Production build into `dist/client` and `dist/ssr`            |
-| `npm run preview`    | Build, then serve the built Worker locally                    |
+| `npm run preview`    | Serve the built Worker locally (run `build` first)            |
+| `npm run check`      | `vp check`: Oxfmt, Oxlint and a TypeScript type check         |
 | `npm run deploy`     | Build, then deploy to Cloudflare Workers                      |
 | `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` from Wrangler bindings |
 
-Template and TypeScript type-checking runs as part of both the dev server and
-`npm run build`, which fails on any error.
+With the global `vp` CLI the same commands are `vp dev`, `vp build`,
+`vp preview` and `vp check`; `vp check --fix` formats and applies lint fixes.
+
+`vp check` type-checks TypeScript only. Angular template type-checking runs as
+part of both the dev server and `npm run build`, which fails on any error.
+
+A pre-commit hook (`.vite-hooks/pre-commit`, installed by `npm install`) runs
+`vp check --fix` on staged files through `vp staged`.
 
 ## Project layout
 
 ```
 index.html                         # Vite's entry: loads /src/main.ts
-vite.config.ts                     # ngp + Cloudflare plugins, budgets
+vite.config.ts                     # ngp + Cloudflare plugins, budgets, lint/fmt
 public/                            # Served as-is (favicon, assets/)
 src/
 ├── worker.ts                      # Worker entry: ASSETS lookup + render()

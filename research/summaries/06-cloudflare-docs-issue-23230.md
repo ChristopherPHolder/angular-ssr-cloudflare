@@ -7,7 +7,7 @@
 
 A docs-tracking issue asking Cloudflare to add an **Angular SSR** guide for
 Workers. It's the paper trail showing that, as of mid-2025, Cloudflare's official
-docs covered *basic* Angular deployment (Workers/Pages) but **not** SSR — the gap
+docs covered _basic_ Angular deployment (Workers/Pages) but **not** SSR — the gap
 that the community blog posts (source [#1](01-deploy-angular-ssr-on-cloudflare.md))
 filled in the meantime.
 
