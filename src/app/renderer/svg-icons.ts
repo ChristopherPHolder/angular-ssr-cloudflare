@@ -17,6 +17,7 @@ import darkMode from '../../../public/assets/svg-icons/dark-mode.svg?raw';
 import deleteIcon from '../../../public/assets/svg-icons/delete.svg?raw';
 import error from '../../../public/assets/svg-icons/error.svg?raw';
 import genre from '../../../public/assets/svg-icons/genre.svg?raw';
+import github from '../../../public/assets/svg-icons/github.svg?raw';
 import imdb from '../../../public/assets/svg-icons/imdb.svg?raw';
 import lightMode from '../../../public/assets/svg-icons/light-mode.svg?raw';
 import menu from '../../../public/assets/svg-icons/menu.svg?raw';
@@ -37,6 +38,7 @@ export const SVG_ICONS: Record<string, string> = {
   delete: deleteIcon,
   error,
   genre,
+  github,
   imdb,
   'light-mode': lightMode,
   menu,
