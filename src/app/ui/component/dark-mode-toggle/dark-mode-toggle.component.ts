@@ -32,14 +32,17 @@ import { Component, effect, inject, signal } from '@angular/core';
  *
  * The theme is a `light` or `dark` class on `<body>`, which the design tokens
  * in `ui/token/_dark-light-mode.scss` key off. The effect also runs during
- * SSR, so the server-rendered page already carries `class="light"` and the
+ * SSR, so the server-rendered page already carries `class="dark"` and the
  * first paint is themed before the app hydrates.
  */
 export class DarkModeToggleComponent {
   private readonly document = inject(DOCUMENT);
 
-  /** Light is the default; the choice is not persisted between visits. */
-  readonly isLightTheme = signal(true);
+  /**
+   * Dark is the default, since the cinematic theme is designed dark-first.
+   * The choice is not persisted between visits.
+   */
+  readonly isLightTheme = signal(false);
 
   constructor() {
     effect(() => this.toggleTheme(this.isLightTheme()));

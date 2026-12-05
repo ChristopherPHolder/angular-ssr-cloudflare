@@ -1,0 +1,128 @@
+// The billboard is always dark, whatever the page theme: its text sits on a
+// photo, and a dark scrim is what keeps that text readable.
+
+:host {
+  --billboard-text: #fff;
+  --billboard-text-muted: rgba(255, 255, 255, 0.8);
+  --billboard-scrim: 11, 11, 15;
+
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 32rem;
+  height: clamp(32rem, 42vw, 56rem);
+  margin-bottom: 4rem;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  background-color: rgb(var(--billboard-scrim));
+  color: var(--billboard-text);
+  contain: layout paint;
+}
+
+.billboard-backdrop {
+  object-fit: cover;
+  object-position: center 25%;
+}
+
+// Two gradients over the photo: one from the left, behind the text, and one
+// from the bottom so the text still reads on narrow screens, where it covers
+// the full width.
+:host::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(var(--billboard-scrim), 0.92) 0%,
+      rgba(var(--billboard-scrim), 0.6) 40%,
+      rgba(var(--billboard-scrim), 0) 75%
+    ),
+    linear-gradient(0deg, rgba(var(--billboard-scrim), 0.9) 0%, rgba(var(--billboard-scrim), 0) 55%);
+}
+
+.billboard-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 56rem;
+  padding: 4rem;
+
+  @media screen and (max-width: 600px) {
+    padding: 2rem;
+  }
+}
+
+.billboard-kicker {
+  margin: 0 0 0.8rem;
+  color: #f5b942;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.billboard-title {
+  margin: 0;
+  color: var(--billboard-text);
+  font-size: clamp(3rem, 4.5vw, 5.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+.billboard-meta {
+  display: flex;
+  gap: 1.2rem;
+  margin: 1.2rem 0 0;
+  color: var(--billboard-text-muted);
+  font-size: 1.5rem;
+}
+
+// Three lines at most, so a long synopsis can't push the button out of view.
+.billboard-overview {
+  display: -webkit-box;
+  margin: 1.2rem 0 0;
+  overflow: hidden;
+  color: var(--billboard-text-muted);
+  font-size: 1.5rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+
+  @media screen and (max-width: 600px) {
+    display: none;
+  }
+}
+
+.billboard-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 2rem;
+  padding: 0 2rem;
+  border-radius: 0.8rem;
+  background-color: #fff;
+  color: #000;
+  font-size: 1.5rem;
+  font-weight: 700;
+  transition: background-color 150ms ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.85);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #f5b942;
+    outline-offset: 3px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

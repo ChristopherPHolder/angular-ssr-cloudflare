@@ -32,10 +32,6 @@ body {
   }
 }
 
-body.dark img:not([src*='.svg']) {
-  filter: var(--image-filter);
-}
-
 .select-wrapper {
   position: relative;
 }

@@ -13,7 +13,13 @@ import { withLoadingEmission } from '../../shared/cdk/loading/withLoadingEmissio
 import { TMDBMovieModel } from '../../data-access/api/model/movie.model';
 import { addVideoTag } from '../../shared/cdk/video/video-tag.transform';
 import { addImageTag } from '../../shared/cdk/image/image-tag.transform';
-import { W154H205, W300H450, W44H66 } from '../../data-access/images/image-sizes';
+import {
+  W154H205,
+  W300H450,
+  W44H66,
+  POSTER_GRID_SIZES,
+  POSTER_GRID_SRCSET,
+} from '../../data-access/images/image-sizes';
 import { addLinkTag } from '../../shared/cdk/link/a-tag.transform';
 import { TMDBMovieCastModel } from '../../data-access/api/model/movie-credits.model';
 import { TMDBMovieDetailsModel } from '../../data-access/api/model/movie-details.model';
@@ -119,7 +125,7 @@ export function transformToMovieModel(_res: TMDBMovieModel): Movie {
   return addImageTag(_res as Movie, {
     pathProp: 'poster_path',
     dims: W154H205,
-    sizes: '(min-width: 600px) 21vw, 15vw',
-    srcset: '185w, 342w',
+    sizes: POSTER_GRID_SIZES,
+    srcset: POSTER_GRID_SRCSET,
   });
 }
