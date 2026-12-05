@@ -6,7 +6,11 @@ import { infiniteScroll } from '../../shared/cdk/infinite-scroll/infiniteScroll'
 import { rxActions } from '@rx-angular/state/actions';
 import { RouterState } from '../../shared/router/router.state';
 import { combineLatestWith, map, switchMap, withLatestFrom } from 'rxjs';
-import { W300H450 } from '../../data-access/images/image-sizes';
+import {
+  W300H450,
+  POSTER_GRID_SIZES,
+  POSTER_GRID_SRCSET,
+} from '../../data-access/images/image-sizes';
 import { ImageTag } from '../../shared/cdk/image/image-tag.interface';
 import { addImageTag } from '../../shared/cdk/image/image-tag.transform';
 import { getIdentifierOfTypeAndLayoutUtil } from '../../shared/router/get-identifier-of-type-and-layout.util';
@@ -46,8 +50,8 @@ function transformToMovieModel(_res: TMDBMovieModel): Movie {
   return addImageTag(_res, {
     pathProp: 'poster_path',
     dims: W300H450,
-    sizes: '(min-width: 600px) 21vw, 15vw',
-    srcset: '185w, 342w',
+    sizes: POSTER_GRID_SIZES,
+    srcset: POSTER_GRID_SRCSET,
   });
 }
 

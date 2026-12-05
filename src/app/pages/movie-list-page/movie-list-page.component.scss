@@ -4,3 +4,9 @@
 :host {
   width: 100%;
 }
+
+// Identifiers arrive lower-case ("popular", "top rated"); only the first
+// letter is capitalised so genre names like "Science Fiction" stay intact.
+h1::first-letter {
+  text-transform: uppercase;
+}

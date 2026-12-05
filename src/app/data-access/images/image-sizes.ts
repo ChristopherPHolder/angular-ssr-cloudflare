@@ -38,3 +38,18 @@ export const W780H1170: ImageDimensions = {
   WIDTH: 780,
   HEIGHT: 1170,
 } as const;
+
+/**
+ * `sizes` for a poster in `ui-grid-list`, matched to the grid's columns:
+ * about 13vw per tile beside the desktop side navigation, 22vw on tablets and
+ * three columns (31vw) on phones. Keeping this close to the real tile width
+ * stops the browser from downloading a bigger poster than it draws.
+ *
+ * Lazy posters get `sizes="auto"` from `NgOptimizedImage` in front of this,
+ * so browsers that support it use the laid-out width instead; this list is
+ * what the eager posters and older browsers go by.
+ */
+export const POSTER_GRID_SIZES = '(min-width: 1298px) 13vw, (min-width: 600px) 22vw, 31vw';
+
+/** TMDB poster widths offered for a poster in `ui-grid-list`. */
+export const POSTER_GRID_SRCSET = '154w, 185w, 342w';

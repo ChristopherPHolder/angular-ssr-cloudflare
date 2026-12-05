@@ -4,7 +4,18 @@
     <h2 data-uf="header-sub">{{ headings().sub }}</h2>
   </header>
   @defer (on immediate; hydrate on idle) {
-    <ui-movie-list (paginate)="paginate()" [movies]="movies()" />
+    @if (featured(); as movie) {
+      <ui-billboard [movie]="movie" [kicker]="featuredKicker()" />
+    }
+    <!--
+      With a billboard, its backdrop is the LCP image and gets the priority
+      fetch. The posters below it lazy-load so they don't compete with it.
+    -->
+    <ui-movie-list
+      (paginate)="paginate()"
+      [movies]="gridMovies()"
+      [withImgPriority]="featured() ? 0 : 2"
+    />
     @if (loading()) {
       <div class="loader"></div>
     }
