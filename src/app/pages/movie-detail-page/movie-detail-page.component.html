@@ -1,6 +1,10 @@
 <article class="movie-detail-wrapper">
   @defer (on immediate; hydrate on idle) {
     @if (movie(); as movie) {
+      <button type="button" class="back-button" data-uf="back" (click)="back()">
+        <fast-svg name="back" size="18" />
+        Back
+      </button>
       <ui-detail-grid [style.opacity]="!!movie ? 1 : 0">
         <div detailGridMedia>
           <img
@@ -143,9 +147,6 @@
                 ></iframe>
               }
             </dialog>
-            <button aria-label="Back" data-uf="back" class="btn primary-button" (click)="back()">
-              <fast-svg class="btn__icon" name="back" size="1em" />&nbsp;Back
-            </button>
           </section>
         </div>
       </ui-detail-grid>
