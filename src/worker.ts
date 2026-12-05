@@ -14,23 +14,6 @@ const FRESH_SECONDS = 300;
  */
 const STALE_SECONDS = 3600;
 
-/**
- * The most-visited pages, rendered on a schedule (see `triggers` in
- * `wrangler.jsonc`) so they never go cold.
- */
-const WARM_PATHS = [
-  '/',
-  '/list/category/popular',
-  '/list/category/top_rated',
-  '/list/category/upcoming',
-];
-
-/**
- * The countries `WARM_PATHS` are rendered for. Pages are cached per country,
- * so each one has its own copy to keep warm.
- */
-const WARM_REGIONS = ['US', 'GB', 'DE'];
-
 /** A page as it is rendered and cached: one URL renders once per country. */
 interface Page {
   url: string;
@@ -44,12 +27,9 @@ interface Page {
  * Static assets are served by the asset worker before a request reaches here,
  * so everything that arrives is either a TMDB API call, which is proxied, or a
  * page request. Pages are rendered into the built `index.html` for the
- * visitor's country and cached in KV. A cached page is served as it is while fresh; once stale it is still
- * served, but re-rendered in the background for the next visitor.
- *
- * A Cron Trigger also renders `WARM_PATHS` for each of `WARM_REGIONS` into the
- * cache ahead of time, so
- * the first visitors after a deploy or a quiet spell don't wait for a render.
+ * visitor's country and cached in KV. A cached page is served as it is while
+ * fresh; once stale it is still served, but re-rendered in the background for
+ * the next visitor.
  *
  * In `vite dev` the cache is skipped: the template carries Vite's dev
  * transforms and every edit has to show up on the next reload.
@@ -83,33 +63,6 @@ export default {
     ctx.waitUntil(cache.put(page, html));
 
     return htmlResponse(html, 'MISS');
-  },
-
-  async scheduled(_controller, env) {
-    if (import.meta.env.DEV) {
-      return;
-    }
-
-    const cache = new PageCache(env.PAGE_CACHE, env.CF_VERSION_METADATA.id);
-
-    // A cron run has no incoming request, so pages render against the public
-    // origin, which Angular's `allowedHosts` has to accept.
-    const pages = WARM_REGIONS.flatMap((region) =>
-      WARM_PATHS.map((path): Page => ({ url: new URL(path, env.PUBLIC_ORIGIN).href, region })),
-    );
-
-    const results = await Promise.allSettled(
-      pages.map(async (page) => cache.put(page, await renderPage(page, env))),
-    );
-
-    const failures = results.filter((result) => result.status === 'rejected');
-
-    if (failures.length > 0) {
-      throw new AggregateError(
-        failures.map((failure) => failure.reason),
-        `${failures.length} of ${pages.length} pages could not be pre-rendered`,
-      );
-    }
   },
 } satisfies ExportedHandler<Env>;
 
