@@ -15,23 +15,11 @@
     }
   }
 
+  // Website, IMDB and Trailer: one row that wraps evenly on narrow screens.
   &--ad-section-links {
-    .section--content {
-      @include flex.d-flex;
-      margin-right: auto;
-    }
-
-    .btn {
-      margin-right: 2rem;
-      @media only screen and (max-width: 1300px) {
-        margin-right: 1rem;
-      }
-    }
-
-    > .btn:last-child {
-      margin-right: 0;
-      float: right;
-    }
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
   }
 }
 

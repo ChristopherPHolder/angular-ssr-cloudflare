@@ -10,6 +10,7 @@ import { SideDrawerComponent } from '../ui/component/side-drawer/side-drawer.com
 import { SearchBarComponent } from '../ui/component/search-bar/search-bar.component';
 import { DarkModeToggleComponent } from '../ui/component/dark-mode-toggle/dark-mode-toggle.component';
 import { FastSvgComponent } from '@push-based/ngx-fast-svg';
+import { MenuFooterComponent } from './menu-footer/menu-footer.component';
 import { toSignal } from '@angular/core/rxjs-interop';
 // Only used inside the shell's `@defer` block, which keeps it (and the auth
 // code it pulls in) in its own lazy chunk. Referencing it anywhere outside that
@@ -21,6 +22,7 @@ import AccountMenuComponent from './account-menu/account-menu.component';
     RouterLink,
     FastSvgComponent,
     SideDrawerComponent,
+    MenuFooterComponent,
     SearchBarComponent,
     DarkModeToggleComponent,
     RouterLinkActive,
