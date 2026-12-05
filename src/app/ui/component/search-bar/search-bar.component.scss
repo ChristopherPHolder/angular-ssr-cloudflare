@@ -1,101 +1,87 @@
-@use '../../token/mixins/flex';
+// A round search button that widens into a search field when tapped.
+//
+// Sizes are in px, not rem: the root font size is 57.5–62.5%, so rem values
+// here came out at a 28px button and 7.7px text on phones.
+// - The button is 44px, the touch target size WCAG 2.5.5 asks for.
+// - The text is 16px. iOS Safari zooms the whole page into any focused input
+//   with smaller text, and stays zoomed after the search closes.
 
 :host {
   display: contents;
+  --search-size: 44px;
+  --search-open-width: min(300px, 60vw);
 }
 
 .form {
-  position: relative;
-  @include flex.d-flex-vh;
+  display: flex;
+  align-items: center;
+  width: var(--search-size);
+  height: var(--search-size);
+  border-radius: calc(var(--search-size) / 2);
   box-shadow: var(--theme-shadow-1);
-  background-color: var(--palette-secondary-dark);
-  border: 1px solid var(--palette-secondary-main);
-  width: 2rem;
+  background-color: var(--palette-secondary-main);
   cursor: pointer;
-  padding: 2rem;
-  height: 2rem;
   outline: none;
-  border-radius: 100px;
+  // The input inside stays laid out while the button is closed; strict
+  // containment clips it and keeps its layout from leaking to the toolbar.
   contain: strict;
-  transform: translateZ(0px);
-  will-change: width;
   transition: width var(--theme-anim-duration-standard) var(--theme-anim-easing-easeInOut);
+
+  &:focus-visible,
+  &:has(.input:focus-visible) {
+    outline: 2px solid var(--palette-secondary-main);
+    outline-offset: 3px;
+  }
 }
 
 .magnifier-button {
-  line-height: 0;
-  pointer-events: none;
-  cursor: none;
-  background-color: transparent;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--search-size);
+  height: var(--search-size);
+  padding: 0;
   border: none;
-  outline: none;
+  background: transparent;
   color: var(--palette-secondary-contrast-text);
+  font-size: 16px;
+  // Closed, a tap anywhere on the circle opens the form instead of submitting.
+  pointer-events: none;
 }
 
 .input {
-  font-size: var(--text-md);
-  font-weight: 300;
-  background-color: transparent;
-  width: 100%;
-  margin-left: 0;
-  color: var(--palette-secondary-contrast-text);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 16px 0 0;
+  appearance: none;
   border: none;
-  transition: margin-left var(--theme-anim-duration-standard) var(--theme-anim-easing-easeInOut);
-}
-
-input:focus,
-input:active {
-  outline: none;
-}
-
-input::placeholder {
+  background: transparent;
   color: var(--palette-secondary-contrast-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  outline: none;
+
+  &::placeholder {
+    color: var(--palette-secondary-contrast-text);
+  }
 }
 
-:host.opened .form {
-  width: 30rem;
-  cursor: auto;
-}
+:host.opened {
+  .form {
+    width: var(--search-open-width);
+    cursor: auto;
+  }
 
-:host.opened .magnifier-button {
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-:host.opened .input {
-  margin-left: 1rem;
-  //cursor: pointer;
-}
-
-@media only screen and (max-width: 1300px) {
   .magnifier-button {
-    font-size: 1rem;
+    pointer-events: auto;
+    cursor: pointer;
   }
+}
 
-  .input {
-    font-size: 1.25rem;
-  }
+@media (prefers-reduced-motion: reduce) {
   .form {
-    padding: 1.5rem;
-    border: 1px solid hsl(0deg 0% 0% / 0%);
-    background-color: var(--palette-secondary-main);
-  }
-}
-
-@media only screen and (max-width: 900px) {
-  .input {
-    font-size: 1rem;
-  }
-}
-
-@media only screen and (max-width: 600px) {
-  .input {
-    font-size: 0.875rem;
-  }
-}
-
-@media only screen and (max-width: 500px) {
-  .form {
-    max-width: 16rem;
+    transition: none;
   }
 }
