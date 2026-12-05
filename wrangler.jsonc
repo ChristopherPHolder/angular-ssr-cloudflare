@@ -39,19 +39,13 @@
     "required": ["TMDB_READ_ACCESS_TOKEN"],
   },
   /**
-   * Renders the most-visited pages into `PAGE_CACHE` every 4 minutes, inside
-   * the 5-minute fresh window, so they never go cold (see `WARM_PATHS` in
-   * `src/worker.ts`).
+   * No Cron Triggers. The empty list is deliberate: without it `wrangler
+   * deploy` leaves any existing schedule in place, with it every deploy
+   * removes one. A cache warm-up cron ran here every 4 minutes and alone used
+   * more than the free plan's 1,000 KV writes a day.
    */
   "triggers": {
-    "crons": ["*/4 * * * *"],
-  },
-  "vars": {
-    /**
-     * The origin scheduled renders run against, as they have no incoming
-     * request. Its host must be in `allowedHosts` in `src/main.server.ts`.
-     */
-    "PUBLIC_ORIGIN": "https://angular-ssr-cloudflare.chris-holder.workers.dev",
+    "crons": [],
   },
   /**
    * Settings for `wrangler preview`, which `.github/workflows/preview.yml`
@@ -62,8 +56,7 @@
    * the version id.
    *
    * `TMDB_READ_ACCESS_TOKEN` comes from the Previews base config, set once with
-   * `wrangler preview base-config secret put`. `PUBLIC_ORIGIN` is left out: it
-   * is only read by the cron, and Previews don't run crons.
+   * `wrangler preview base-config secret put`.
    * https://developers.cloudflare.com/workers/previews/configuration/
    */
   "previews": {
