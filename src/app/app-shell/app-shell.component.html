@@ -91,11 +91,16 @@
 </ui-side-drawer>
 <div class="content-wrapper">
   <div class="ui-toolbar">
-    <ui-hamburger-button
+    <button
+      type="button"
+      class="icon-button ui-toolbar--action"
       data-uf="menu-btn"
-      class="ui-toolbar--action"
+      aria-label="Menu"
+      [attr.aria-expanded]="sideDrawerOpen()"
       (click)="sideDrawerOpen.set(!sideDrawerOpen())"
-    />
+    >
+      <fast-svg name="menu" size="24" />
+    </button>
     <div class="ui-toolbar--widget-container">
       <ui-search-bar [query]="search()" (searchSubmit)="searchMovie($event)" />
       <ui-dark-mode-toggle />
@@ -106,10 +111,9 @@
           aria-label="Toggle profile menu"
           name="profile"
           #profileButton
-          class="profile-button"
+          class="icon-button"
         >
-          <div class="focus-overlay"></div>
-          <fast-svg name="account" />
+          <fast-svg name="account" size="24" />
         </button>
         <div class="profile-menu-content" data-uf="profile-menu-content">
           <!--

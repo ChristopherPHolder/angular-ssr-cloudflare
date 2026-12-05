@@ -6,7 +6,6 @@ import { RouterState } from '../shared/router/router.state';
 import { getIdentifierOfTypeAndLayoutUtil } from '../shared/router/get-identifier-of-type-and-layout.util';
 import { GenreResource } from '../data-access/api/resources/genre.resource';
 import { rxEffects } from '@rx-angular/state/effects';
-import { HamburgerButtonComponent } from '../ui/component/hamburger-button/hamburger-button.component';
 import { SideDrawerComponent } from '../ui/component/side-drawer/side-drawer.component';
 import { SearchBarComponent } from '../ui/component/search-bar/search-bar.component';
 import { DarkModeToggleComponent } from '../ui/component/dark-mode-toggle/dark-mode-toggle.component';
@@ -21,7 +20,6 @@ import AccountMenuComponent from './account-menu/account-menu.component';
   imports: [
     RouterLink,
     FastSvgComponent,
-    HamburgerButtonComponent,
     SideDrawerComponent,
     SearchBarComponent,
     DarkModeToggleComponent,

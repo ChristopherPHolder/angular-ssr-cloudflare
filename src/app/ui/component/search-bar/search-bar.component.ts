@@ -27,16 +27,23 @@ type UiActions = {
       (submit)="ui.formSubmit($event)"
       #form
       class="form"
-      [tabIndex]="0"
+      [tabIndex]="open() ? -1 : 0"
       (focus)="ui.formClick($event)"
     >
-      <button type="submit" class="magnifier-button" aria-label="Search for a movie">
+      <!-- Closed, the form itself is the one tab stop; open, the button and input are. -->
+      <button
+        type="submit"
+        class="magnifier-button"
+        aria-label="Search for a movie"
+        [tabIndex]="open() ? 0 : -1"
+      >
         <fast-svg name="search" size="1.125em" />
       </button>
       <input
         data-uf="q"
-        aria-label="Search Input"
+        aria-label="Search movies"
         #searchInput
+        [tabIndex]="open() ? 0 : -1"
         [value]="search()"
         (change)="search.set(searchInput.value)"
         placeholder="Search for a movie..."

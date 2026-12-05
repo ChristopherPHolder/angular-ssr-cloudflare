@@ -1,34 +1,28 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
+import { FastSvgComponent } from '@push-based/ngx-fast-svg';
 
 @Component({
+  imports: [FastSvgComponent],
   selector: 'ui-dark-mode-toggle',
   template: `
-    <div class="dark-mode-toggle">
-      <button aria-label="Enable dark mode" type="button" class="light" (click)="setChecked(true)">
-        ☀
-      </button>
-
-      <span class="toggle">
-        <input
-          class="toggle-track"
-          type="checkbox"
-          id="dark-mode"
-          [checked]="!isLightTheme()"
-          (change)="setChecked(!isLightTheme())"
-        />
-        <label style="color: transparent" for="dark-mode"> Toggle Switch </label>
-      </span>
-
-      <button aria-label="Disable dark mode" type="button" class="dark" (click)="setChecked(false)">
-        ☾
-      </button>
-    </div>
+    <button
+      type="button"
+      class="icon-button"
+      aria-label="Dark theme"
+      [attr.aria-pressed]="!isLightTheme()"
+      (click)="isLightTheme.set(!isLightTheme())"
+    >
+      <fast-svg [name]="isLightTheme() ? 'light-mode' : 'dark-mode'" size="24" />
+    </button>
   `,
-  styleUrl: 'dark-mode-toggle.component.scss',
+  host: { class: 'dark-mode-toggle' },
 })
 /**
  * Switches the page between the light and dark theme.
+ *
+ * One toggle button: screen readers hear "Dark theme, pressed" or "not
+ * pressed", and the icon shows the current theme (moon or sun).
  *
  * The theme is a `light` or `dark` class on `<body>`, which the design tokens
  * in `ui/token/_dark-light-mode.scss` key off. The effect also runs during
@@ -56,9 +50,5 @@ export class DarkModeToggleComponent {
       this.document.body.classList.add('dark');
       this.document.body.classList.remove('light');
     }
-  }
-
-  setChecked(isLightTheme: boolean): void {
-    this.isLightTheme.set(isLightTheme);
   }
 }
