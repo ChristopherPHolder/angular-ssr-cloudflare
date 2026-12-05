@@ -10,6 +10,9 @@
 :host {
   display: contents;
   --search-open-width: min(300px, 60vw);
+  // Shorter than the 44px button, so the open field sits inside the 56px
+  // phone header with room above and below. Still above the 24px minimum.
+  --search-open-height: 40px;
 }
 
 .form {
@@ -17,6 +20,7 @@
   align-items: center;
   width: var(--icon-button-size);
   height: var(--icon-button-size);
+  border: 1px solid transparent;
   border-radius: calc(var(--icon-button-size) / 2);
   background-color: transparent;
   cursor: pointer;
@@ -32,8 +36,8 @@
     background-color: var(--icon-button-hover);
   }
 
-  &:focus-visible,
-  &:has(.input:focus-visible) {
+  // Keyboard focus on the closed button, like the other icon buttons.
+  &:focus-visible {
     outline: 2px solid var(--palette-secondary-main);
     outline-offset: 2px;
   }
@@ -44,7 +48,7 @@
   display: grid;
   place-items: center;
   width: var(--icon-button-size);
-  height: var(--icon-button-size);
+  height: 100%;
   padding: 0;
   border: none;
   background: transparent;
@@ -76,10 +80,18 @@
 }
 
 :host.opened {
+  // While typing, the field's border is its focus indicator: a ring outside
+  // it would no longer fit the phone header.
   .form {
     width: var(--search-open-width);
+    height: var(--search-open-height);
+    border-radius: calc(var(--search-open-height) / 2);
     background-color: var(--icon-button-hover);
     cursor: auto;
+
+    &:focus-within {
+      border-color: var(--palette-secondary-main);
+    }
   }
 
   .magnifier-button {

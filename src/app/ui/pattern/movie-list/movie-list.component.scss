@@ -1,13 +1,19 @@
 @use '../../component/aspect-ratio/aspect-ratio';
 
-// Title and rating sit under the poster, left-aligned, like a streaming
-// service's catalogue rather than a framed card.
+// Rating and title sit under the poster, left-aligned, like a streaming
+// service's catalogue rather than a framed card. The rating comes first so it
+// lines up across a row whatever the title's length.
 .movies-list--details {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.4rem;
-  padding-top: 1rem;
+  padding-top: 0.8rem;
+
+  // Smaller than the detail page's stars: five of them fit a phone tile.
+  ui-star-rating {
+    --star-size: 16px;
+  }
 
   &-title {
     margin: 0;

@@ -47,11 +47,13 @@ import { Movie } from '../../../state/movie.state';
               alt="poster movie"
               [title]="movie.title"
             />
+            <!-- Rating first: titles take one or two lines, so stars under them
+                 wouldn't line up across a row. -->
             <div class="movies-list--details">
+              <ui-star-rating [rating]="movie.vote_average" />
               <h3 class="movies-list--details-title">
                 {{ movie.title }}
               </h3>
-              <ui-star-rating [rating]="movie.vote_average" />
             </div>
           </a>
         }
