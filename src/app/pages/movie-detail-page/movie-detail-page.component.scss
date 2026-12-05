@@ -63,9 +63,13 @@
     }
   }
 
+  // Rating and the language / runtime / year line share a row while they
+  // fit, and the text moves below the stars on narrow screens.
   &--basic-infos {
     @include flex.d-flex-v;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 1rem 2rem;
   }
 
   &--cast-list {
