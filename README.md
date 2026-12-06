@@ -43,69 +43,41 @@ Every route is server-rendered and hydrated on the client with event replay.
 | Data      | TMDB REST API (v3 + v4)                                                                                    |
 | Tooling   | [Vite+](https://viteplus.dev/) (Vite, Oxlint, Oxfmt), Wrangler                                             |
 
-### A note on the Angular version
+Angular and TypeScript are pinned to a minor (`~22.3`, `~6.0`) because the ngp
+compiler depends on Angular internals; see
+[Setup → Dependencies and upgrades](docs/setup.md#dependencies-and-upgrades).
 
-`vite-plugin-ngp` compiles Angular with **ngp**, Angular's Rust-and-TypeScript
-preprocessor, and the plugin carries its own build of it made from a specific
-Angular commit. ngp uses internals of `@angular/compiler` that change between
-minors, so the plugin accepts Angular `>=22.3.0-rc.0 <22.4.0` and every
-`@angular/*` package is held to `~22.3.x`. Moving to the next Angular minor
-waits on a plugin release that supports it.
+## Documentation
 
-TypeScript is held to `~6.0` for the same reason: Angular 22.3's compiler only
-accepts `>=6.0 <6.1`.
-
-### Known `npm audit` findings
-
-`npm audit` reports `minimatch` ReDoS advisories. They come from `ng-morph`,
-which `@rx-angular/cdk` and `@rx-angular/state` depend on for their schematics.
-It only runs at build time and never reaches the browser or Worker bundles;
-the fix needs an `ng-morph` release from upstream.
+| Document                             | Covers                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [Setup](docs/setup.md)               | Local development, deploying to your own Cloudflare account, CI, tooling, troubleshooting |
+| [Architecture](docs/architecture.md) | Request flow, the KV page cache, rendering, TMDB access and the build                     |
+| [`AGENTS.md`](AGENTS.md)             | Coding standards, for people and coding agents                                            |
+| [Research](research/sources.md)      | Sources surveyed before building this, with summaries                                     |
 
 ## Getting started
 
-Requires Node.js 26 (pinned in `.node-version`) and npm 12. The
-[Vite+ global CLI](https://viteplus.dev/guide/) (`vp`) is optional: the local
-`vite-plus` package provides it through the npm scripts, and with the global CLI
-installed `vp` picks up the pinned Node.js and npm by itself.
-
-npm 12 blocks dependency install scripts unless `allowScripts` in
-`package.json` approves them. Only `esbuild` and `workerd` are approved; both
-only verify the platform binary they already get from an optional dependency.
+Requires Node.js 26 and npm 12, and a TMDB
+[API Read Access Token](https://www.themoviedb.org/settings/api).
 
 ```bash
 npm install
+cp .dev.vars.example .dev.vars   # then set TMDB_READ_ACCESS_TOKEN
 npm run dev
 ```
 
-The dev server runs on <http://localhost:4200/>. Your Worker runs in `workerd`,
-so SSR in development behaves the way it does in production. Template, stylesheet
-and inline-style edits update in place; other edits reload the page.
+The dev server runs on <http://localhost:4200/>. The Worker runs in `workerd`,
+so SSR in development behaves the way it does in production. Template,
+stylesheet and inline-style edits update in place; other edits reload the page.
 
-### TMDB credentials
+The token is a Worker secret and never reaches the browser: the browser calls
+TMDB through the Worker at `/api/tmdb`, and server-side rendering calls TMDB
+directly. Signing in to the app uses each user's own TMDB account, so the app's
+token only needs read access.
 
-The app's TMDB read access token is a Worker secret, `TMDB_READ_ACCESS_TOKEN`,
-and never reaches the browser: the browser calls TMDB through the Worker at
-`/api/tmdb`, and server-side rendering calls TMDB directly. Copy the example and
-fill in your v4 read access token from
-[TMDB → Settings → API](https://www.themoviedb.org/settings/api):
-
-```bash
-cp .dev.vars.example .dev.vars
-```
-
-For deploys, store it once for production and once for Previews, which don't
-inherit production's secrets:
-
-```bash
-npx wrangler secret put TMDB_READ_ACCESS_TOKEN
-npx wrangler preview base-config secret put TMDB_READ_ACCESS_TOKEN
-```
-
-Wrangler refuses to deploy either one while the secret is missing.
-
-Account features (creating and editing lists) need a TMDB v4 read access token
-with write scope.
+[Setup](docs/setup.md) covers the rest: the pre-commit hook, the Vite+ CLI,
+editor and agent tooling, and deploying to your own account.
 
 ## Running it like production
 
@@ -150,11 +122,11 @@ in [`vite.config.ts`](vite.config.ts) is where to consolidate them.
 Merging to `main` deploys to production. Any branch can also get a Preview of
 its own, which is deleted 24 hours after its last deploy.
 
-| Trigger                 | Workflow                                                       | Result                                               |
-| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
-| Push to `main`          | [`deploy.yml`](.github/workflows/deploy.yml)                   | `wrangler deploy` to production                      |
-| Run by hand on a branch | [`preview.yml`](.github/workflows/preview.yml)                 | `wrangler preview`, URL in the run summary           |
-| Hourly                  | [`preview-cleanup.yml`](.github/workflows/preview-cleanup.yml) | Previews last deployed over 24 hours ago are deleted |
+| Trigger                        | Workflow                                                       | Result                                               |
+| ------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------- |
+| Push to `main`, or run by hand | [`deploy.yml`](.github/workflows/deploy.yml)                   | Check, build, `wrangler deploy` to production        |
+| Run by hand on a branch        | [`preview.yml`](.github/workflows/preview.yml)                 | `wrangler preview`, URL in the run summary           |
+| Hourly                         | [`preview-cleanup.yml`](.github/workflows/preview-cleanup.yml) | Previews last deployed over 24 hours ago are deleted |
 
 To get a Preview, open **Actions → Preview → Run workflow** and pick the
 branch, or:
@@ -165,39 +137,13 @@ gh workflow run preview.yml --ref <branch>
 
 The Preview is named after the branch (`feat/Contact_Sheet` becomes
 `feat-contact-sheet`) and served from
-`https://<name>-angular-ssr-cloudflare.chris-holder.workers.dev`. Running it again
-on the same branch updates that Preview and restarts its 24 hours.
+`https://<name>-angular-ssr-cloudflare.chris-holder.workers.dev`. Both workflows
+curl the deployed URL afterwards, so an SSR failure behind a green build still
+fails the run.
 
-These are Cloudflare [Previews](https://developers.cloudflare.com/workers/previews/),
-not Version URLs, which run against production's resources. Previews inherit no
-bindings, so the `previews` block in [`wrangler.jsonc`](wrangler.jsonc) repeats
-them, with `PAGE_CACHE` on a KV namespace of its own. Both deploy workflows curl
-the deployed URL afterwards, so an SSR failure behind a green build still fails
-the run.
+Deploying by hand is `npx wrangler login`, then `npm run deploy`.
 
-### Repository secrets
-
-```bash
-gh secret set CLOUDFLARE_API_TOKEN   # "Edit Cloudflare Workers" template
-gh secret set CLOUDFLARE_ACCOUNT_ID
-```
-
-The token has to come from the account that owns the Worker. The template
-includes Workers KV Storage: Edit, which the first deploy needs to provision
-`PAGE_CACHE`.
-
-### Deploying by hand
-
-```bash
-npx wrangler login
-npm run deploy
-```
-
-`vp build` writes a deployment config to `dist/ssr/wrangler.json`, derived from
-[`wrangler.jsonc`](wrangler.jsonc), with `assets.directory` pointed at the client
-build for you.
-
-Two settings in `wrangler.jsonc` matter:
+Two settings in [`wrangler.jsonc`](wrangler.jsonc) make SSR work at all:
 
 - **`assets.binding: "ASSETS"`** — lets Cloudflare serve static files before the
   Worker is invoked, and lets the Worker read `/index.html` as the template it
@@ -206,11 +152,11 @@ Two settings in `wrangler.jsonc` matter:
   with the unrendered `index.html` and the Worker never runs. With it, only exact
   file paths match an asset, so every navigation falls through to SSR.
 
-> **Deploying under your own hostname?** Angular's SSR host guard rejects any
-> request whose `Host` header isn't allow-listed. Add the new hostname to
-> `allowedHosts` in [`src/main.server.ts`](src/main.server.ts) or every request
-> will fail with `NG05706`. Preview hostnames are already covered by the
-> `*.chris-holder.workers.dev` entry.
+> **Deploying under your own account or hostname?** Hostnames, the Previews KV
+> namespace, secrets and the CI token all need changing.
+> [Setup → Deploying to your own Cloudflare account](docs/setup.md#deploying-to-your-own-cloudflare-account)
+> walks through each one. Miss the hostname in `allowedHosts` and every request
+> fails with `NG05706`.
 
 ## Scripts
 
@@ -249,32 +195,37 @@ A pre-commit hook (`.vite-hooks/pre-commit`, installed by `npm install`) runs
 ```
 index.html                         # Vite's entry: loads /src/main.ts
 vite.config.ts                     # ngp + Cloudflare plugins, budgets, lint/fmt
+wrangler.jsonc                     # Worker config: assets, KV, secrets, Previews
 public/                            # Served as-is (favicon, assets/)
 src/
-├── worker.ts                      # Worker entry: ASSETS lookup + render()
+├── worker.ts                      # Worker entry: TMDB proxy, page cache, render()
 ├── main.ts / main.server.ts       # Browser bootstrap and the render() contract
 └── app/
     ├── routes.ts                  # Lazy-loaded route tree
     ├── app.config.ts              # Shared providers
     ├── app.config.server.ts       # SSR-only providers and overrides
     ├── rx-server-render-strategy.ts
-    ├── auth/                      # TMDB token handling and interceptors
+    ├── renderer/                  # SVG icons inlined for the server bundle
+    ├── auth/                      # TMDB sign-in and the user-token interceptor
     ├── state/                     # rx-angular state per domain
     ├── data-access/               # TMDB API resources and image loader
     ├── pages/                     # Route-level components
     ├── ui/                        # Reusable components, patterns, design tokens
     └── shared/                    # CDK-style utilities
+docs/                              # Setup and architecture
 research/                          # Source list and per-source notes (reference only)
+.github/workflows/                 # Deploy, Preview and Preview cleanup
 ```
 
 ## Notes from making SSR work on Workers
 
 The interesting parts of this repo are the places where "it works on Node"
-stopped being true. Each is documented in the file it affects:
+stopped being true. Each is documented in the file it affects, and
+[Architecture](docs/architecture.md) puts them together:
 
 - **No `@angular/ssr`** — `vite-plugin-ngp` doesn't support `AngularAppEngine`,
   per-route render modes or the app shell. The SSR contract is a single
-  `render(url, document)` function in
+  `render()` function in
   [`src/main.server.ts`](src/main.server.ts), and the server around it is
   [`src/worker.ts`](src/worker.ts), written by hand. One consequence: router
   `redirectTo` routes used to come back as HTTP 302s and now render in place.
@@ -293,6 +244,11 @@ stopped being true. Each is documented in the file it affects:
 - **Host allow-listing** — the SSR host guard is a deliberate SSRF defence; the
   deployed hostname has to be listed explicitly in
   [`src/main.server.ts`](src/main.server.ts).
+- **Caching rendered pages in KV** — a render costs TMDB round trips, so pages
+  are cached per country in Workers KV and served stale-while-revalidate. Keys
+  are scoped to the deployed version, because a cached page names bundles the
+  next deploy deletes. See [`src/worker.ts`](src/worker.ts) and
+  [The page cache](docs/architecture.md#the-page-cache).
 
 ## Research
 

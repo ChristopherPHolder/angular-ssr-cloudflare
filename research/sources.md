@@ -1,11 +1,13 @@
 # Research Sources
 
-> **Status: research only.** Everything in `research/` is **reference material**,
-> not the design we will ship. We are building our **own custom implementation**
-> of Angular SSR on Cloudflare Workers — these sources inform our decisions but no
-> single guide is the blueprint, and none of their code should be copied verbatim.
-> **Target is Cloudflare Workers, not Pages** — treat Pages-only material as
-> background only (see prune candidates below).
+> **Status: research only.** Everything in `research/` is **reference material**
+> gathered before the build, not the design that shipped. The repo is its **own
+> custom implementation** of Angular SSR on Cloudflare Workers — these sources
+> informed the decisions, no single guide is the blueprint, and none of their
+> code was copied. **Target is Cloudflare Workers, not Pages** — treat
+> Pages-only material as background only (see prune candidates below). For what
+> was actually built, see [Outcome](#outcome) and
+> [`docs/architecture.md`](../docs/architecture.md).
 
 Running list of sources for deploying **Angular SSR on Cloudflare**. Add new
 entries at the bottom of the table, incrementing the ID. Keep the description to
@@ -47,8 +49,9 @@ one or two sentences covering what the source actually contains.
 
 ## Key takeaways for our custom build
 
-Distilled from the sources — decisions/context to carry into the implementation,
-**not** a spec to copy:
+Distilled from the sources before the build — decisions/context to carry into
+the implementation, **not** a spec to copy. [Outcome](#outcome) records where
+the build ended up.
 
 - **Two runtime strategies exist** for `@angular/ssr` on Workers: `platform: "neutral"`
   (strip Node APIs — sources #1, #3, #5) vs. `nodejs_compat` (shim Node APIs — source #9).
@@ -62,3 +65,21 @@ Distilled from the sources — decisions/context to carry into the implementatio
 - **Production detail worth stealing (as ideas, not code)**: `allowedHosts` /
   `NG_ALLOWED_HOSTS` SSRF guard (#9); `provideHttpClient(withFetch())` to avoid the
   `xhr2` path during SSR (our note on #1).
+
+## Outcome
+
+The build took neither of the two runtime strategies above:
+
+- **No `@angular/ssr`.** Angular is compiled by Vite through
+  `@push-based/vite-plugin-ngp`, which doesn't support `AngularAppEngine` or
+  per-route render modes, so the `ssr.platform` flag never came into play. The
+  server is a hand-written Worker (`src/worker.ts`) around `renderApplication`
+  from `@angular/platform-server`.
+- **No `nodejs_compat`.** The Worker runs in `workerd` with no Node shims, and
+  the few places that needed Node or `window` were replaced (icons inlined at
+  build time, rx-angular strategies made synchronous on the server).
+- **Kept from the sources:** the asset-first split through the `ASSETS`
+  binding, and the `allowedHosts` SSRF guard.
+- **Added beyond them:** a KV page cache with stale-while-revalidate, Cloudflare
+  Previews per branch, and a same-origin TMDB proxy that keeps the API token on
+  the server.
