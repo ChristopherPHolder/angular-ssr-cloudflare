@@ -53,3 +53,34 @@ export const POSTER_GRID_SIZES = '(min-width: 1298px) 13vw, (min-width: 600px) 2
 
 /** TMDB poster widths offered for a poster in `ui-grid-list`. */
 export const POSTER_GRID_SRCSET = '154w, 185w, 342w';
+
+/**
+ * TMDB backdrop widths offered for a wide still (the list billboard and the
+ * detail hero). The image loader turns each into a `/t/p/w{width}` URL.
+ */
+export const BACKDROP_SRCSET = '300w, 780w, 1280w';
+
+/**
+ * How wide a backdrop is drawn: the content column beside the desktop side
+ * navigation (25rem), and the full viewport below that.
+ */
+export const BACKDROP_SIZES = '(min-width: 1298px) calc(100vw - 25rem), 100vw';
+
+/** TMDB poster widths offered for the poster in a detail hero. */
+export const DETAIL_POSTER_SRCSET = '154w, 185w, 342w, 500w';
+
+/**
+ * `sizes` for the poster in a detail hero, matched to its CSS width
+ * (`--hero-poster-width` in `detail-hero.component.scss`): at most 28rem on
+ * desktop, 22vw on tablets and an 11rem thumbnail on phones.
+ */
+export const DETAIL_POSTER_SIZES = '(min-width: 1298px) 280px, (min-width: 601px) 22vw, 110px';
+
+/**
+ * A cast member's face in the movie page's cast row. TMDB profile photos are
+ * 2:3; the row crops them to a 72px circle.
+ */
+export const CAST_PHOTO_SIZES = '72px';
+
+/** TMDB profile widths offered for a cast face (`w185` covers 2x screens). */
+export const CAST_PHOTO_SRCSET = '185w';

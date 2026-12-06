@@ -1,13 +1,13 @@
 import { selectSlice } from '@rx-angular/state/selections';
-import { Location, NgOptimizedImage } from '@angular/common';
+import { Location } from '@angular/common';
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, mergeWith } from 'rxjs';
 import { MovieCast, MovieDetailAdapter } from './movie-detail-page.adapter';
 import { rxActions } from '@rx-angular/state/actions';
 import { rxEffects } from '@rx-angular/state/effects';
-import { DetailGridComponent } from '../../ui/component/detail-grid/detail-grid.component';
-import { StarRatingComponent } from '../../ui/pattern/star-rating/star-rating.component';
+import { DetailHeroComponent } from '../../ui/pattern/detail-hero/detail-hero.component';
+import { CastListComponent } from '../../ui/pattern/cast-list/cast-list.component';
 import { MovieListComponent } from '../../ui/pattern/movie-list/movie-list.component';
 import { BypassSrcDirective } from '../../shared/cdk/bypass-src.directive';
 import { FastSvgComponent } from '@push-based/ngx-fast-svg';
@@ -27,9 +27,8 @@ type RecommendationContext = {
 @Component({
   imports: [
     RouterLink,
-    NgOptimizedImage,
-    DetailGridComponent,
-    StarRatingComponent,
+    DetailHeroComponent,
+    CastListComponent,
     MovieListComponent,
     BypassSrcDirective,
     FastSvgComponent,
@@ -96,9 +95,7 @@ export default class MovieDetailPageComponent {
     },
   );
 
-  readonly trailerDialog = viewChild<ElementRef>('trailerDialog');
-
-  readonly castListWrapper = viewChild<ElementRef<HTMLElement>>('castListWrapper');
+  readonly trailerDialog = viewChild<ElementRef<HTMLDialogElement>>('trailerDialog');
 
   constructor() {
     this.effects.register(this.ui.dialog$.pipe(map((v) => v === 'show')), (openDialog) =>
@@ -106,18 +103,6 @@ export default class MovieDetailPageComponent {
         ? this.trailerDialog()?.nativeElement?.showModal()
         : this.trailerDialog()?.nativeElement.close(),
     );
-  }
-
-  move(increment: number) {
-    const castListWrapper = this.castListWrapper();
-    if (castListWrapper) {
-      const scrollLeft = castListWrapper.nativeElement.scrollLeft;
-      const newScrollLetf = scrollLeft - increment;
-      castListWrapper.nativeElement.scrollLeft =
-        newScrollLetf > 0
-          ? Math.max(0, newScrollLetf)
-          : Math.min(newScrollLetf, castListWrapper.nativeElement.children.length * increment);
-    }
   }
 
   back() {

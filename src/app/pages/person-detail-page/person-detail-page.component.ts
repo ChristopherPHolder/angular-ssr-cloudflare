@@ -1,16 +1,22 @@
-import { Location, NgOptimizedImage } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Location } from '@angular/common';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PersonDetailAdapter } from './person-detail-page.adapter';
 import { SORT_VALUES } from '../../data-access/api/sort/sort.data';
 import { map, merge } from 'rxjs';
-import { DetailGridComponent } from '../../ui/component/detail-grid/detail-grid.component';
+import { DetailHeroComponent } from '../../ui/pattern/detail-hero/detail-hero.component';
 import { MovieListComponent } from '../../ui/pattern/movie-list/movie-list.component';
 import { FastSvgComponent } from '@push-based/ngx-fast-svg';
 import { Movie } from '../../state/movie.state';
 
+/**
+ * Biographies longer than this many characters start clamped to a few lines
+ * behind a "Read more" toggle; shorter ones show in full with no toggle.
+ */
+const LONG_BIOGRAPHY_LENGTH = 600;
+
 @Component({
-  imports: [NgOptimizedImage, DetailGridComponent, MovieListComponent, FastSvgComponent],
+  imports: [DetailHeroComponent, MovieListComponent, FastSvgComponent],
   selector: 'ct-person',
   templateUrl: './person-detail-page.component.html',
   styleUrl: './person-detail-page.component.scss',
@@ -22,6 +28,20 @@ export default class PersonDetailPageComponent {
   readonly personCtx = toSignal(this.adapter.routedPersonCtx$, {
     initialValue: null,
   });
+
+  /** Whether the biography is long enough to need the "Read more" toggle. */
+  readonly biographyIsLong = computed(
+    () => (this.personCtx()?.value?.biography?.length ?? 0) > LONG_BIOGRAPHY_LENGTH,
+  );
+
+  /** Collapses again whenever another person loads into the page. */
+  readonly biographyExpanded = linkedSignal({
+    source: () => this.personCtx()?.value?.id,
+    computation: () => false,
+  });
+
+  readonly biographyClamped = computed(() => this.biographyIsLong() && !this.biographyExpanded());
+
   readonly sortingModel = toSignal(this.adapter.sortingModel$, {
     initialValue: {
       activeSorting: this.sortOptions[0].name,

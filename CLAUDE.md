@@ -47,7 +47,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 - Keep templates simple and avoid complex logic
 - Use native control flow (`@if`, `@for`, `@switch`) instead of `*ngIf`, `*ngFor`, `*ngSwitch`
-- Use the async pipe to handle observables
+- Read observables in components with `toSignal` rather than the `async` pipe (see the repo-specific rules)
 - Do not assume globals like (`new Date()`) are available.
 
 ## Services
@@ -68,6 +68,9 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Use self-closing tags for components and `ng-content`/`ng-container` with no content, e.g. `<ui-star-rating [rating]="r" />`.
 - Do NOT use deprecated APIs. `typescript/no-deprecated` is a lint error, so `vp run check` fails on them.
 - Do NOT read browser globals (`window`, `location`, `localStorage`) directly; every page is rendered in a Cloudflare Worker. Inject `DOCUMENT`, or guard browser-only code with `isPlatformBrowser`.
+- New SVG icons go in `public/assets/svg-icons/` AND in `src/app/renderer/svg-icons.ts`; without the second entry the server renders a placeholder.
+- There is no unit test suite. Validate changes with `vp run check` (format, lint, TypeScript) and `vp build` (which also type-checks Angular templates).
+- Architecture and setup are documented in `docs/architecture.md` and `docs/setup.md`. Update them when you change the request flow, bindings, secrets, workflows or hostnames.
 
 <!--VITE PLUS START-->
 
