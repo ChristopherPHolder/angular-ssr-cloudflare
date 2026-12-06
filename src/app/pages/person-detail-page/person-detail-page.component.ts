@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PersonDetailAdapter } from './person-detail-page.adapter';
 import { SORT_VALUES } from '../../data-access/api/sort/sort.data';
@@ -8,6 +8,7 @@ import { DetailHeroComponent } from '../../ui/pattern/detail-hero/detail-hero.co
 import { MovieListComponent } from '../../ui/pattern/movie-list/movie-list.component';
 import { FastSvgComponent } from '@push-based/ngx-fast-svg';
 import { Movie } from '../../state/movie.state';
+import { PageTitle } from '../../shared/router/page-title';
 
 /**
  * Biographies longer than this many characters start clamped to a few lines
@@ -24,6 +25,7 @@ const LONG_BIOGRAPHY_LENGTH = 600;
 export default class PersonDetailPageComponent {
   private readonly adapter = inject(PersonDetailAdapter);
   private readonly location = inject(Location);
+  private readonly pageTitle = inject(PageTitle);
   sortOptions = SORT_VALUES;
   readonly personCtx = toSignal(this.adapter.routedPersonCtx$, {
     initialValue: null,
@@ -67,6 +69,13 @@ export default class PersonDetailPageComponent {
   );
 
   constructor() {
+    effect(() => {
+      const name = this.personCtx()?.value?.name;
+      if (name) {
+        this.pageTitle.set(name);
+      }
+    });
+
     this.adapter.set({
       activeSorting: this.sortOptions[0].name,
       showSorting: false,

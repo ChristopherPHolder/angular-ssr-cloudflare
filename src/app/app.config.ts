@@ -5,7 +5,8 @@ import { tmdbContentTypeInterceptor } from './data-access/api/tmdbContentTypeInt
 import { tmdbUserAccessInterceptor } from './auth/tmdb-http-interceptor.feature';
 import { tmdbServerInterceptor } from './data-access/api/tmdb-server.interceptor';
 import { provideTmdbImageLoader } from './data-access/images/image-loader';
-import { provideRouter, withViewTransitions } from '@angular/router';
+import { provideRouter, TitleStrategy, withViewTransitions } from '@angular/router';
+import { PageTitleStrategy } from './shared/router/page-title';
 import { ROUTES } from './routes';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 
@@ -23,6 +24,8 @@ export const appConfig: ApplicationConfig = {
     // Cross-fades between pages; the animation is in `ui/token/_view-transitions.scss`.
     // The first navigation only hydrates the server-rendered page, so it isn't animated.
     provideRouter(ROUTES, withViewTransitions({ skipInitialTransition: true })),
+    // Tab titles: "Fight Club · Movies" (see `shared/router/page-title.ts`).
+    { provide: TitleStrategy, useClass: PageTitleStrategy },
     provideClientHydration(withEventReplay()),
   ],
 };

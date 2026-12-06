@@ -32,6 +32,9 @@ import { Movie } from '../../../state/movie.state';
             [attr.data-uf]="'movie-' + idx"
           >
             <!--
+              The title is the link text below, so the poster is decorative:
+              alt text would make screen readers announce the title twice.
+
               **🚀 Perf Tip for LCP:**
               Prefer the native HTML attribute loading="lazy" instead of an extra directive.
               This cuts bootstrap and template evaluation cost.
@@ -44,8 +47,7 @@ import { Movie } from '../../../state/movie.state';
               class="aspectRatio-2-3 gradient"
               [width]="movie.imgWidth"
               [height]="movie.imgHeight"
-              alt="poster movie"
-              [title]="movie.title"
+              alt=""
             />
             <!-- Rating first: titles take one or two lines, so stars under them
                  wouldn't line up across a row. -->

@@ -1,12 +1,11 @@
 import { selectSlice } from '@rx-angular/state/selections';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, Observable } from 'rxjs';
 import { MovieListPageAdapter, MovieListPageModel } from './movie-list-page.adapter';
 import { MovieListComponent } from '../../ui/pattern/movie-list/movie-list.component';
 import { BillboardComponent } from '../../ui/pattern/billboard/billboard.component';
-
-type Heading = { main: string; sub: string };
+import { PageTitle } from '../../shared/router/page-title';
 
 @Component({
   imports: [MovieListComponent, BillboardComponent],
@@ -16,16 +15,18 @@ type Heading = { main: string; sub: string };
 })
 export default class MovieListPageComponent {
   private readonly adapter = inject(MovieListPageAdapter);
+  private readonly pageTitle = inject(PageTitle);
 
   readonly movies = toSignal(this.adapter.movies$.pipe(map((movies) => movies ?? [])), {
     initialValue: [],
   });
   readonly loading$ = this.adapter.select('loading');
-  readonly headings$: Observable<Heading> = this.adapter.select(
+  /** The page heading and tab title, e.g. "Popular" or "Science Fiction". */
+  readonly heading$: Observable<string> = this.adapter.select(
     selectSlice(['identifier', 'type', 'genres']),
     map(toHeading),
   );
-  readonly headings = toSignal(this.headings$, { initialValue: { main: '', sub: '' } });
+  readonly heading = toSignal(this.heading$, { initialValue: '' });
   readonly loading = toSignal(this.loading$, { initialValue: false });
 
   /**
@@ -48,10 +49,17 @@ export default class MovieListPageComponent {
     return this.featured() ? movies.slice(1) : movies;
   });
 
-  readonly featuredKicker = computed(() => `#1 in ${this.headings().main}`);
+  readonly featuredKicker = computed(() => `#1 in ${this.heading()}`);
 
   constructor() {
     this.adapter.set({ loading: true });
+
+    effect(() => {
+      const heading = this.heading();
+      if (heading) {
+        this.pageTitle.set(heading);
+      }
+    });
   }
 
   paginate() {
@@ -59,20 +67,26 @@ export default class MovieListPageComponent {
   }
 }
 
+/**
+ * The heading for a list route:
+ * - a category, from its identifier: "top_rated" → "Top rated"
+ * - a genre, by name: "Science Fiction"
+ * - a search, with the query: Results for "matrix"
+ */
 function toHeading(
   routerParams: Pick<MovieListPageModel, 'type' | 'identifier' | 'genres'>,
-): Heading {
+): string {
   const { identifier, type, genres } = routerParams;
-  // default
-  let main: string = identifier;
-  const sub: string = type;
 
-  // genre identifier needs to get mapped to a real title
   if (type === 'genre') {
-    main = genres[parseInt(identifier)].name;
+    return genres[parseInt(identifier)]?.name ?? '';
   }
+  if (type === 'search') {
+    return `Results for “${identifier}”`;
+  }
+  return capitalize(identifier.replace(/[-_]/g, ' '));
+}
 
-  main = main.replace(/[-_]/, ' ');
-
-  return { main, sub };
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
