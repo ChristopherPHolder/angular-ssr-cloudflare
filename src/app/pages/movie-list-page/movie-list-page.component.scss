@@ -5,8 +5,8 @@
   width: 100%;
 }
 
-// Identifiers arrive lower-case ("popular", "top rated"); only the first
-// letter is capitalised so genre names like "Science Fiction" stay intact.
-h1::first-letter {
-  text-transform: uppercase;
+// One line above the billboard: the billboard's "#1 in …" label already
+// repeats the list name, so the heading stays modest.
+.page-title {
+  margin: 0 0 2rem;
 }

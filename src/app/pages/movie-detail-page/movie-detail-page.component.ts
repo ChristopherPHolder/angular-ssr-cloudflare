@@ -1,6 +1,6 @@
 import { selectSlice } from '@rx-angular/state/selections';
 import { Location } from '@angular/common';
-import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, mergeWith } from 'rxjs';
 import { MovieCast, MovieDetailAdapter } from './movie-detail-page.adapter';
@@ -13,6 +13,7 @@ import { BypassSrcDirective } from '../../shared/cdk/bypass-src.directive';
 import { FastSvgComponent } from '@push-based/ngx-fast-svg';
 import { RouterLink } from '@angular/router';
 import { Movie } from '../../state/movie.state';
+import { PageTitle } from '../../shared/router/page-title';
 
 type CastListContext = {
   value: MovieCast[];
@@ -41,6 +42,7 @@ export default class MovieDetailPageComponent {
   private readonly location = inject(Location);
   private readonly adapter = inject(MovieDetailAdapter);
   private readonly effects = rxEffects();
+  private readonly pageTitle = inject(PageTitle);
 
   private readonly movieCtx$ = this.adapter.routedMovieCtx$;
   readonly ui = rxActions<{
@@ -98,6 +100,13 @@ export default class MovieDetailPageComponent {
   readonly trailerDialog = viewChild<ElementRef<HTMLDialogElement>>('trailerDialog');
 
   constructor() {
+    effect(() => {
+      const title = this.movie()?.title;
+      if (title) {
+        this.pageTitle.set(title);
+      }
+    });
+
     this.effects.register(this.ui.dialog$.pipe(map((v) => v === 'show')), (openDialog) =>
       openDialog
         ? this.trailerDialog()?.nativeElement?.showModal()

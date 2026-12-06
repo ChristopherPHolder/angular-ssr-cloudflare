@@ -151,9 +151,17 @@ ui-side-drawer {
   grid-area: content;
 }
 
+// Room for the fixed toolbar on phones and tablets, matching its height
+// (64px, 56px on small phones) so pages start right under it.
 @include media.isMobile {
   .content-wrapper {
-    padding-top: 72px;
+    padding-top: 64px;
+  }
+}
+
+@include media.isSmall {
+  .content-wrapper {
+    padding-top: 56px;
   }
 }
 

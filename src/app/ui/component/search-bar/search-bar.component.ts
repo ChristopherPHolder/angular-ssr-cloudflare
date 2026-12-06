@@ -22,7 +22,9 @@ type UiActions = {
   imports: [FastSvgComponent],
   selector: 'ui-search-bar',
   template: `
+    <!-- A search landmark, so screen readers can jump straight to it. -->
     <form
+      role="search"
       data-uf="q-form"
       (submit)="ui.formSubmit($event)"
       #form
