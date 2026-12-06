@@ -77,3 +77,14 @@ body {
     }
   }
 }
+
+// Visually hidden, still read by screen readers (e.g. "out of 10" after a
+// rating). Global so it ships once instead of in every component that needs it.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
