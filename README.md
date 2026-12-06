@@ -67,9 +67,14 @@ cp .dev.vars.example .dev.vars   # then set TMDB_READ_ACCESS_TOKEN
 npm run dev
 ```
 
-The dev server runs on <http://localhost:4200/>. The Worker runs in `workerd`,
-so SSR in development behaves the way it does in production. Template,
-stylesheet and inline-style edits update in place; other edits reload the page.
+The dev server runs on <http://localhost:4200/>. There is no Node server in
+development either: the Cloudflare Vite plugin runs the Worker in Miniflare, on
+the same `workerd` runtime production uses, with its KV namespace, assets,
+secrets and `request.cf` all simulated locally. SSR in development behaves the
+way it does in production; see
+[Architecture → Cloudflare locally](docs/architecture.md#cloudflare-locally-the-worker-on-miniflare).
+Template, stylesheet and inline-style edits update in place; other edits reload
+the page.
 
 The token is a Worker secret and never reaches the browser: the browser calls
 TMDB through the Worker at `/api/tmdb`, and server-side rendering calls TMDB
