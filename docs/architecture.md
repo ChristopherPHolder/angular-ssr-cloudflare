@@ -1,14 +1,83 @@
 # Architecture
 
-How a request becomes a rendered page, how the app reaches TMDB without
-exposing its token, and how the build produces both halves. For running and
-deploying it, see [Setup](setup.md).
+How the app runs on Cloudflare in development as well as in production, how a
+request becomes a rendered page, how the app reaches TMDB without exposing its
+token, and how the build produces both halves. For running and deploying it,
+see [Setup](setup.md).
 
+- [Cloudflare locally: the Worker on Miniflare](#cloudflare-locally-the-worker-on-miniflare)
 - [Serving a request](#serving-a-request)
 - [The page cache](#the-page-cache)
 - [Rendering](#rendering)
 - [TMDB access](#tmdb-access)
 - [The build](#the-build)
+
+## Cloudflare locally: the Worker on Miniflare
+
+Most Angular SSR setups develop against Node and find out about the edge at
+deploy time. This repo doesn't have a Node server at any stage. The
+[Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/)
+is wired into Vite as the `ssr` environment, so `vp dev` runs the Worker in
+[Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/),
+Cloudflare's local simulator of the Workers platform, on top of `workerd`, the
+open-source runtime production runs on.
+
+```mermaid
+flowchart LR
+    browser(["Browser<br/>localhost:4200"]) --> vite["Vite dev server<br/>ngp compiles Angular"]
+    vite -- "client modules, HMR" --> browser
+    vite -- "page and /api/tmdb requests" --> mf
+    subgraph mf ["Miniflare"]
+        worker["src/worker.ts<br/>in workerd"]
+        bindings["ASSETS · PAGE_CACHE (KV)<br/>CF_VERSION_METADATA<br/>secrets from .dev.vars"]
+        worker --- bindings
+    end
+```
+
+The Worker's modules are loaded through Vite's module runner, so ngp compiles
+them and an edit is picked up without restarting anything. The integration is
+"native" in the sense that matters: the code that runs on `localhost:4200` is
+the same entry, against the same bindings, in the same runtime as production.
+
+### What that gives you
+
+| Production                                                 | Locally on Miniflare                                                                                                                                                                                                        |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workerd`, at the `compatibility_date` in `wrangler.jsonc` | The same runtime and date. `fs`, `process`, `window` or any other API Workers don't have fails on the first request in dev, not after a deploy.                                                                             |
+| `ASSETS` serves `dist/client`                              | `ASSETS` serves Vite's dev output, so `env.ASSETS.fetch('/index.html')` in `worker.ts` returns the template with Vite's dev transforms. The Worker code doesn't branch on it.                                               |
+| `PAGE_CACHE` is a Workers KV namespace                     | A local KV store, persisted in `.wrangler/state/v3/kv/` across restarts. Delete `.wrangler/state` to start empty.                                                                                                           |
+| `CF_VERSION_METADATA` is the deployed version              | A local version-metadata binding, so `worker.ts` runs the same code path.                                                                                                                                                   |
+| `TMDB_READ_ACCESS_TOKEN` is a Worker secret                | Read from `.dev.vars`. Editing it reloads the Worker with the new value.                                                                                                                                                    |
+| `request.cf` describes the visitor's connection            | Miniflare fills it with a real `cf` object for _your_ connection, cached in `node_modules/.mf/cf.json`. `request.cf.country` is your country, so the region-localised lists and the per-country cache key work locally too. |
+| `ctx.waitUntil`, `fetch`, Web Crypto, streams              | The same implementations, so the background re-render on a `STALE` page behaves as it does in production.                                                                                                                   |
+| Logs in Workers Observability                              | `console.*` from the Worker prints in the `vp dev` terminal. A Chrome DevTools inspector listens on port 9229, and `/__debug` opens DevTools attached to the Worker.                                                        |
+
+`wrangler.jsonc` is the single source of all of this. The plugin reads it for
+dev and preview, `wrangler types` generates `Env` from it, and the build turns
+it into the deploy config. Add a binding there and it exists locally, in its
+types and in production, with nothing else to wire up.
+
+### Dev and preview
+
+| Command      | Runs                                                 | Page cache                                                                                             |
+| ------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `vp dev`     | Source, compiled on demand, with HMR                 | Skipped (`import.meta.env.DEV`), so every reload renders fresh; `x-cache: BYPASS`                      |
+| `vp preview` | The built `dist/ssr` Worker and `dist/client` assets | On, against the local KV store. This is where `HIT`, `STALE` and `MISS` can be checked before a deploy |
+
+Both run in Miniflare. `vp preview` loads the same `dist/ssr/wrangler.json`
+that `wrangler deploy` uploads, so it is the closest local check of a release.
+
+### What it doesn't give you
+
+- **Production data.** Local KV is empty until something writes to it, and
+  production's `PAGE_CACHE` is never touched. The plugin can proxy a binding to
+  the real resource (`"remote": true` on the binding in `wrangler.jsonc`), but
+  none here are configured that way.
+- **The network.** Everything runs on one machine: no edge locations, no
+  Cloudflare-level caching, no real latency to TMDB from a colo.
+- **The deployed hostname.** Requests arrive as `localhost`, which is why it is
+  in `allowedHosts`. A hostname problem only shows up on a Preview or in
+  production, which is why both workflows smoke-test the deployed URL.
 
 ## Serving a request
 

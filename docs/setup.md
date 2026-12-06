@@ -66,11 +66,25 @@ requests, server rendering and signed-in users each get to TMDB.
 npm run dev
 ```
 
-The dev server runs on <http://localhost:4200/>. The Worker runs in `workerd`,
-the same runtime Cloudflare uses, so a Node-only API breaks here rather than
-after a deploy. Template, stylesheet and inline-style edits update in place;
-other edits reload the page. The page cache is skipped in development, so every
-reload renders fresh.
+The dev server runs on <http://localhost:4200/>. Template, stylesheet and
+inline-style edits update in place; other edits reload the page.
+
+There is no Node server behind it. The Cloudflare Vite plugin runs the Worker in
+Miniflare, Cloudflare's local simulator, on `workerd`, the runtime production
+uses, with every binding from `wrangler.jsonc` available locally:
+
+- A Node-only or browser-only API fails on the first request here, not after a
+  deploy.
+- `PAGE_CACHE` is a local KV store in `.wrangler/state/`. Delete that folder to
+  start from an empty cache.
+- `request.cf` is a real `cf` object for your connection, so lists are
+  localised to your country as they would be in production.
+- Worker logs print in the terminal, and <http://localhost:4200/__debug> opens
+  Chrome DevTools attached to the Worker.
+
+The page cache is skipped in development, so every reload renders fresh.
+[Architecture → Cloudflare locally](architecture.md#cloudflare-locally-the-worker-on-miniflare)
+covers what Miniflare simulates and what it doesn't.
 
 To exercise the built output the way it will be deployed:
 
@@ -80,7 +94,12 @@ npm run preview
 ```
 
 `build` writes `dist/client` (static assets) and `dist/ssr` (the Worker plus the
-generated `wrangler.json`), and `preview` serves them through `workerd`.
+generated `wrangler.json`), and `preview` serves them through Miniflare with the
+page cache on, so `x-cache` shows `MISS`, then `HIT`, as it would in production:
+
+```bash
+curl -sI <the URL preview prints> | grep x-cache
+```
 
 ### Validating changes
 
