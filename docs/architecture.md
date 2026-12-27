@@ -7,6 +7,7 @@ see [Setup](setup.md).
 
 - [Cloudflare locally: the Worker on Miniflare](#cloudflare-locally-the-worker-on-miniflare)
 - [Serving a request](#serving-a-request)
+- [Crawlers](#crawlers)
 - [The page cache](#the-page-cache)
 - [Rendering](#rendering)
 - [TMDB access](#tmdb-access)
@@ -86,9 +87,13 @@ flowchart TD
     req(["Request"]) --> assets{"Exact file in<br/>dist/client?"}
     assets -- yes --> static["Served by the asset worker;<br/>the Worker never runs"]
     assets -- no --> worker["src/worker.ts"]
-    worker --> api{"Path under<br/>/api/tmdb/?"}
+    worker --> crawler{"AI crawler?"}
+    crawler -- yes --> refused(["403"])
+    crawler -- no --> api{"Path under<br/>/api/tmdb/?"}
     api -- yes --> proxy["Proxied to api.themoviedb.org"]
-    api -- no --> dev{"vite dev?"}
+    api -- no --> disguised{"Crawler passing<br/>for a browser?"}
+    disguised -- yes --> unrendered(["index.html as built,<br/>x-cache: UNRENDERED"])
+    disguised -- no --> dev{"vite dev?"}
     dev -- yes --> render1["Render"] --> bypass(["x-cache: BYPASS"])
     dev -- no --> kv{"In PAGE_CACHE?"}
     kv -- fresh --> hit(["x-cache: HIT"])
@@ -98,18 +103,42 @@ flowchart TD
 
 1. **Static assets first.** Cloudflare's asset worker answers any request for
    an exact file in `dist/client` (scripts, styles, `/assets/*`,
-   `/favicon.ico`) without invoking the Worker. `assets.html_handling: "none"`
-   in [`wrangler.jsonc`](../wrangler.jsonc) is what keeps it from answering `/`
-   and other navigations with the unrendered `index.html`.
-2. **TMDB proxy.** Anything under `/api/tmdb/` is forwarded to TMDB; see
+   `/favicon.ico`, `/robots.txt`) without invoking the Worker.
+   `assets.html_handling: "none"` in [`wrangler.jsonc`](../wrangler.jsonc) is
+   what keeps it from answering `/` and other navigations with the unrendered
+   `index.html`.
+2. **Crawlers.** AI crawlers are refused; see [Crawlers](#crawlers).
+3. **TMDB proxy.** Anything under `/api/tmdb/` is forwarded to TMDB; see
    [TMDB access](#tmdb-access).
-3. **Pages.** Everything else is a page. In production it comes from the page
+4. **Pages.** Everything else is a page. In production it comes from the page
    cache when it can and is rendered when it can't. In `vite dev` the cache is
    skipped: the template carries Vite's dev transforms, and every edit has to
    show on the next reload.
 
 Every page response carries an `x-cache` header saying which path served it,
 so `curl -sI <url> | grep x-cache` tells you whether a page was cached.
+
+## Crawlers
+
+Every page is rendered on request and links to more of them, so one crawler can
+use up the free plan's daily CPU, KV and logging allowances. AI crawlers are
+kept out in three steps:
+
+1. [`public/robots.txt`](../public/robots.txt) disallows every crawler except
+   search engines and link previews.
+2. The Worker answers the ones that come anyway with a `403`, for pages as well
+   as `/api/tmdb/`, going by their `User-Agent`.
+3. A crawler that sends a browser's `User-Agent` is told by the links it
+   follows: its `Referer` is a page of this app, but it lacks the `ran-a-page`
+   cookie that a script in `index.html` sets. It gets `index.html` unrendered,
+   with no links in it. A visitor who refuses cookies gets the same, and the app
+   renders in their browser.
+
+The names are in [`src/crawlers.ts`](../src/crawlers.ts). Anything that calls
+itself a bot, crawler or spider is refused unless it is listed there as a search
+engine or link preview, so a new AI crawler is refused without a change. A
+monitoring service with `bot` in its name has to be added. A refused request is
+cheap, but it still counts as a Worker request and is still logged.
 
 ## The page cache
 

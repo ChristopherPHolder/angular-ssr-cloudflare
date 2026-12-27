@@ -1,0 +1,30 @@
+# Every page here is rendered on request from TMDB's API, so a crawl costs a
+# render per page. Search engines and link previews are welcome; AI crawlers and
+# all others are not. The Worker enforces this too: keep the names below in step
+# with src/crawlers.ts.
+
+# Opt-outs from AI training. These are not crawlers of their own: Googlebot and
+# Applebot read them.
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Disallow: /
+
+# Search engines
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Applebot
+User-agent: Qwantbot
+User-agent: YandexBot
+# Link previews
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: Slackbot
+User-agent: LinkedInBot
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+Disallow: /api/
+
+User-agent: *
+Disallow: /

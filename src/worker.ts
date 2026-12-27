@@ -2,6 +2,7 @@ import {
   TMDB_ORIGIN,
   TMDB_PROXY_PATH,
 } from './app/data-access/api/resources/internal/base-urls.constant';
+import { crawlerRefused, isDisguisedCrawler, isRefusedCrawler } from './crawlers';
 import render from './main.server';
 
 /** How long a cached page is served as it is. */
@@ -26,21 +27,30 @@ interface Page {
  *
  * Static assets are served by the asset worker before a request reaches here,
  * so everything that arrives is either a TMDB API call, which is proxied, or a
- * page request. Pages are rendered into the built `index.html` for the
- * visitor's country and cached in KV. A cached page is served as it is while
- * fresh; once stale it is still served, but re-rendered in the background for
- * the next visitor.
+ * page request. AI crawlers get neither: see `./crawlers`.
+ *
+ * Pages are rendered into the built `index.html` for the visitor's country and
+ * cached in KV. A cached page is served as it is while fresh; once stale it is
+ * still served, but re-rendered in the background for the next visitor.
  *
  * In `vite dev` the cache is skipped: the template carries Vite's dev
  * transforms and every edit has to show up on the next reload.
  */
 export default {
   async fetch(request, env, ctx) {
+    if (isRefusedCrawler(request.headers.get('user-agent'))) {
+      return crawlerRefused();
+    }
+
     if (new URL(request.url).pathname.startsWith(`${TMDB_PROXY_PATH}/`)) {
       return proxyTmdb(request, env);
     }
 
     const page: Page = { url: request.url, region: visitorRegion(request.cf) };
+
+    if (isDisguisedCrawler(request)) {
+      return htmlResponse(await loadTemplate(page, env), 'UNRENDERED');
+    }
 
     if (import.meta.env.DEV) {
       return htmlResponse(await renderPage(page, env), 'BYPASS');
@@ -76,17 +86,22 @@ function visitorRegion(cf: IncomingRequestCfProperties | undefined): string | nu
   return country && country !== 'XX' && country !== 'T1' ? country : null;
 }
 
-async function renderPage(page: Page, env: Env): Promise<string> {
+/** The built `index.html`, before anything is rendered into it. */
+async function loadTemplate(page: Page, env: Env): Promise<string> {
   const template = await env.ASSETS.fetch(new URL('/index.html', page.url));
 
   if (!template.ok) {
     throw new Error(`index.html could not be loaded: ${template.status}`);
   }
 
+  return template.text();
+}
+
+async function renderPage(page: Page, env: Env): Promise<string> {
   return render({
     url: page.url,
     region: page.region,
-    document: await template.text(),
+    document: await loadTemplate(page, env),
     tmdbReadAccessToken: env.TMDB_READ_ACCESS_TOKEN,
   });
 }
@@ -169,7 +184,10 @@ class PageCache {
   }
 }
 
-function htmlResponse(html: string, cache: 'HIT' | 'STALE' | 'MISS' | 'BYPASS'): Response {
+function htmlResponse(
+  html: string,
+  cache: 'HIT' | 'STALE' | 'MISS' | 'BYPASS' | 'UNRENDERED',
+): Response {
   return new Response(html, {
     headers: {
       'content-type': 'text/html;charset=utf-8',
